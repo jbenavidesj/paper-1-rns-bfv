@@ -1,4 +1,4 @@
-name: Paper 1 Rust validation
+name: Paper 1 reproducible validation
 on:
   push:
   pull_request:
@@ -8,12 +8,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run independent Python audits
+        run: |
+          python -m py_compile docs/verify_reconstruction_parameters.py docs/audit_reconstructed_api.py scripts/verify_auxiliary_crt.py scripts/verify_bfv_bound.py
+          python docs/verify_reconstruction_parameters.py
+          python docs/audit_reconstructed_api.py
+          python scripts/verify_auxiliary_crt.py
+          python scripts/verify_bfv_bound.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Format source
-        run: cargo fmt --all
+        run: cargo fmt --all -- --check
       - name: Compile and run Rust tests
         run: cargo test --release --lib
       - name: Static lint
