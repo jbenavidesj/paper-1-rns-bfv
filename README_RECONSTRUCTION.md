@@ -8,6 +8,7 @@ This is a **new reconstruction**, not a byte-identical recovery of `paper1_rust_
 - `src/asymred.rs`: scalar AsymRed implementation reconstructed from the surviving proof.
 - `docs/auxiliary_crt_spec.md`: exactness argument and newly selected auxiliary prime/root set.
 - `scripts/verify_auxiliary_crt.py`: independent Python parameter and N=8192 CRT differential audit.
+- `scripts/verify_bfv_bound.py` and `docs/BFV_CORRECTNESS_AUDIT.md`: integer-only one-multiplication correctness-bound audit.
 - `benches/`: Criterion benchmarks for N=8192 multiplication, tensoring, relinearization, and AsymRed.
 - `.github/workflows/rust.yml`: Rust CI workflow for formatting, tests, lint, and benchmark execution.
 
