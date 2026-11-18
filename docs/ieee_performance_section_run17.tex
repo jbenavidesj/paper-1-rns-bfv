@@ -1,0 +1,48 @@
+\section{Initial Execution Baseline}
+\label{sec:initial-baseline}
+
+The reconstructed Rust reference implementation was compiled and
+executed using GitHub Actions run 17 on an Ubuntu 26.04.1 LTS hosted
+runner with \texttt{rustc 1.100.0}. The workflow completed formatting,
+all ten library unit tests, static linting, and the Criterion benchmark
+suite successfully. The unit-test result was 10 passed and 0 failed.
+The runner's CPU model and memory configuration were not retained in
+the available job log; therefore, the measurements below are reported
+as a preliminary hosted-runner baseline rather than a fully
+machine-characterized performance evaluation.
+
+\begin{table}[t]
+\caption{Initial Criterion measurements for the reconstructed reference
+implementation at $N=8192$.}
+\label{tab:initial-criterion}
+\centering
+\begin{tabular}{lr}
+\hline
+Operation & Criterion estimate \\
+\hline
+Scalar AsymRed ($w=54$) & $4.8466$--$4.8729$ ns \\
+Auxiliary-CRT negacyclic multiplication & $76.219$--$76.992$ ms \\
+BFV tensor scale-and-round & $310.32$--$310.61$ ms \\
+Auxiliary-CRT relinearization & $2.0386$--$2.0542$ s \\
+\hline
+\end{tabular}
+\end{table}
+
+These measurements establish that the benchmark harness executes for
+the stated kernels; they do not establish competitive performance.
+In particular, no comparison against BEHZ, HPS, or another optimized
+implementation was performed under a common machine, parameter set,
+and measurement protocol. The current implementation is a correctness
+reference path based on arbitrary-precision integer arithmetic and
+auxiliary CRT reconstruction, not a tuned production BFV library.
+The benchmark inputs are deterministic and caller supplied. The
+measurements do not cover production key generation, sampling,
+end-to-end encryption/decryption throughput, or side-channel behavior.
+A repeatable comparison on a fully specified host is required before
+drawing performance conclusions.
+
+The Clippy command completed with warnings, including iterator-style,
+argument-count, type-complexity, cast, and test-module organization
+diagnostics. Thus, static linting passed as a command but was not
+warning-free. These warnings are tracked as code-quality work and are
+not interpreted as correctness failures.
