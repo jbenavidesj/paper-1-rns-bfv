@@ -107,3 +107,107 @@ An earlier manuscript draft reported (576663427140731372). The independent recon
 - The script verifies conservative arithmetic bounds, not cryptographic security.
 - It does not establish sampler distributions, production key generation, or constant-time behavior.
 - The claim is limited to the analyzed multiplication and relinearization step; it is not a general multiplicative-depth guarantee.
+
+
+## Derivation details for the support parameters
+
+The phase-error and quotient parameters used by the script follow from the
+caller-sample API, rather than from an implemented sampler. With
+\(b=e_{\rm pk}-as\) and
+\(c_0=bu+e_1+\Delta m,\ c_1=au+e_2\), the phase is
+
+\[
+c_0+c_1s\equiv\Delta m+e_{\rm pk}u+e_1+e_2s\pmod Q.
+\]
+
+If \(s,u\) are ternary and all three error polynomials have coefficients in
+\([-2,2]\), then
+\(\|e_{\rm pk}u\|_\infty\le2N\),
+\(\|e_1\|_\infty\le2\), and
+\(\|e_2s\|_\infty\le2N\). Thus
+\(E=4N+2=32770\). This is a conditional support bound; the Rust API neither
+samples nor validates these inputs.
+
+For canonical \(c_0,c_1\in[0,Q)\), the integer quotient in
+\(c_0+c_1s=\Delta m+e+Qk\) satisfies
+
+\[
+Q\|k\|_\infty
+\le (N+1)(Q-1)+\Delta M+E,
+\]
+so
+\[
+K=\left\lceil
+\frac{(N+1)(Q-1)+\Delta M+E}{Q}
+\right\rceil=8194.
+\]
+
+For \(P=m_1m_2=m_{12}+tH\), the bounds
+\(\|P\|_\infty\le NM^2\) and
+\(\|m_{12}\|_\infty\le M\) imply
+\[
+\|H\|_\infty\le
+\left\lceil\frac{NM^2+M}{t}\right\rceil=134215681.
+\]
+
+## Multiplication-bound term derivation
+
+The exact phase expansion in the manuscript gives seven contributions. Put
+\(P_{\max}=NM^2\), \(C_{\max}=2NME\), and \(F_{\max}=NE^2\). The first four
+bounds follow respectively from the plaintext-wrap bound, the product
+coefficient bound, and the negacyclic convolution inequality:
+
+\[
+rH_{\max},\quad
+\left\lceil\frac{\Delta rP_{\max}}Q\right\rceil,\quad
+\left\lceil\frac{t\Delta C_{\max}}Q\right\rceil,\quad
+\left\lceil\frac{tF_{\max}}Q\right\rceil.
+\]
+
+The quotient/noise cross terms satisfy
+
+\[
+\|m_1k_2+m_2k_1\|_\infty\le2NMK,\qquad
+\|e_1k_2+e_2k_1\|_\infty\le2NEK.
+\]
+
+Finally, because each of the three scale-and-round residuals has
+coefficient magnitude at most \(1/2\),
+
+\[
+\|\rho_0+\rho_1s+\rho_2s^2\|_\infty
+\le\frac{1+\|s\|_1+\|s^2\|_1}{2}
+\le\frac{1+N+N^2}{2}.
+\]
+
+For the configured parameters, the seven integer ceilings are
+340773614059, 340773611600, 17593259786240, 1,
+11169366322184192, 288322740765655040, and 33558529. Their sum is
+299510381928409661. The script checks these integer values and their sum;
+the algebraic expansion and norm inequalities are the mathematical
+justification, not the script alone.
+
+For relinearization, if
+\(b_j+a_js=B^js^2+\epsilon_j\), \(\|\epsilon_j\|_\infty\le2\), and each
+base-\(B\) digit has coefficients in \([0,B)\), then
+\[
+\left\|\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
+\le2LN(B-1)=15032156160.
+\]
+The Rust routine does not check the evaluation-key relation. Its existing
+large-degree test uses \(s=1\) and zero residual, so it is not a noisy-key
+test.
+
+The aggregate is
+\[
+E_{\rm total}=299510381928409661+15032156160
+=299510396960565821,
+\]
+and the sufficient decoding test is
+\[
+tE_{\rm total}+rM
+=19629012885604685408829<Q/2.
+\]
+This is a one-multiplication/one-relinearization result under the explicit
+support and canonical-lift assumptions. It does not establish arbitrary
+depth, production sampling, or security.
