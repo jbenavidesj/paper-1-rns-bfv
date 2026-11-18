@@ -6,7 +6,7 @@ This repository contains a reconstructed experimental Rust validation harness an
 
 ## Research objective
 
-The project investigates an exact integer-lift reference path for selected operations in an RNS-BFV homomorphic-encryption prototype. It is intended to make arithmetic assumptions, parameter constraints, and correctness checks explicit and reproducible.
+The project investigates an exact integer-lift reference path for selected operations in an RNS-BFV homomorphic-encryption prototype. It makes arithmetic assumptions, parameter constraints, and correctness checks explicit and reproducible.
 
 ## Scope
 
@@ -19,17 +19,29 @@ The project investigates an exact integer-lift reference path for selected opera
 
 ## Repository provenance
 
-**Important:** this is a reconstruction, not a recovered copy of the original project archive. The Rust library, auxiliary-prime set, roots, tests, and benchmark harness were reconstructed or newly authored for this validation effort. The auxiliary primes and roots must therefore be treated as newly selected reconstruction parameters, not as parameters recovered from an original source tree.
-
-The reconstruction package includes provenance notes, parameter specifications, audit scripts, and file checksums. Consult ORIGINAL_ARCHIVE_PROVENANCE.txt, README_RECONSTRUCTION.md, and docs/RECONSTRUCTION_STATUS.md.
+**Important:** this is a reconstruction, not a recovered copy of the original project archive. The Rust library, auxiliary-prime set, roots, tests, and benchmark harness were reconstructed or newly authored for this validation effort. The auxiliary primes and roots are newly selected reconstruction parameters, not parameters recovered from an original source tree. Consult `ORIGINAL_ARCHIVE_PROVENANCE.txt`, `README_RECONSTRUCTION.md`, and `docs/RECONSTRUCTION_STATUS.md`.
 
 ## Validation status
 
-The independent Python checks recorded in the reconstruction package have been executed and passed, including parameter/root checks, deterministic arithmetic checks, AsymRed comparisons, and N=8192 centered-CRT reconstruction checks.
+GitHub Actions run 17 completed successfully:
+- `cargo fmt --all`: passed.
+- `cargo test --release --lib`: 10 passed, 0 failed.
+- `cargo clippy --all-targets --all-features`: command passed with lint warnings; not warning-free.
+- Criterion benchmarks for the N=8192 arithmetic kernels and scalar AsymRed: completed.
 
-**Rust execution is not yet verified.** The Rust code has not yet been compiled or tested by a Rust toolchain in the local reconstruction environment. GitHub Actions validation and Criterion benchmark results must be obtained before any claim of successful Rust execution or performance is made.
+The independent Python audits recorded in the reconstruction package also passed, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
 
-No benchmark figures, security level, production-readiness claim, or concrete Ring-LWE security claim is asserted here.
+## Preliminary benchmark status
+
+A first Criterion baseline is recorded in `docs/benchmark_results_run17.md`. It comes from a hosted Ubuntu 26.04.1 runner whose CPU model and memory configuration were not retained. These figures are preliminary execution measurements, not a controlled comparison with BEHZ, HPS, or another implementation. They do not establish performance superiority.
+
+## Important limitations
+
+- The original source archive was not recovered; this package is not byte-identical to it.
+- Sampling is caller supplied. The crate does not implement a production RNG, CBD sampler, or production key generation.
+- The tests include a toy caller-sample BFV encrypt/decrypt roundtrip and an N=8192 arithmetic/relinearization phase identity; they are not an end-to-end production BFV evaluation.
+- No constant-time, side-channel resistance, security level, or production-readiness claim is made.
+- The artifact does not, by itself, establish novelty over existing BFV/RNS multiplication and relinearization methods. Comparison with BEHZ, HPS, and relevant implementation literature remains necessary.
 
 ## Reproducing the checks
 
@@ -39,20 +51,17 @@ From the repository root, after installing a current stable Rust toolchain and P
 python docs/verify_reconstruction_parameters.py
 python docs/audit_reconstructed_api.py
 python scripts/verify_auxiliary_crt.py
+cargo fmt --all -- --check
 cargo test --release --lib
 cargo clippy --all-targets --all-features
 cargo bench --bench bfv_n8192 --bench asymred
 ```
 
-The Rust commands are intended validation steps; they are not reported as passed until their actual logs are available.
+The recorded successful CI run is linked in `docs/benchmark_results_run17.md`.
 
 ## Intended use
 
 This repository is an experimental research artifact for correctness auditing and reproducibility. It is not a production cryptographic library and should not be used to protect sensitive data.
-
-## Research status
-
-The implementation and validation artifact support ongoing assessment of the paper's technical contribution. They do not, by themselves, establish novelty over existing BFV/RNS multiplication and relinearization methods. That question requires a careful comparison with prior work, including BEHZ and HPS.
 
 ## License
 
