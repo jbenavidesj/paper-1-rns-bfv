@@ -1,0 +1,296 @@
+% IEEEtran journal manuscript template for the Paper 1 reproducibility build.
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{seqsplit}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{balance}
+
+\hypersetup{
+  pdftitle={An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication and Reproducible Correctness Audits},
+  pdfauthor={Juan Benavides J.}
+}
+
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\passthrough}[1]{#1}
+
+\title{An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication and Reproducible Correctness Audits}
+\author{Juan Benavides J.\\
+\textit{Independent Researcher --- Cryptography \& Cybersecurity}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+
+We present a reconstructed experimental RNS-BFV reference implementation parameterized by four ciphertext-modulus residue lanes and polynomial degree $N=8192$. Its Rust source includes a nine-prime auxiliary NTT/CRT path that reconstructs exact signed integer coefficients for canonical-lift negacyclic products before coefficientwise BFV scale-and-round. Independent Python audits check the recovered ciphertext-lane parameters, auxiliary-prime/root orders, the signed-CRT uniqueness bound, a dense $N=8192$ reconstruction against four ciphertext-modulus NTT lanes, a sparse integer oracle, a toy caller-sample BFV roundtrip, and a support-based correctness bound for one multiplication followed by relinearization. GitHub Actions run 17 compiled the reconstructed Rust crate and passed ten unit tests; formatting, Clippy, and Criterion benchmarks also completed, with Clippy warnings and preliminary non-comparative timings. The $N=8192$ tests include a synthetic relinearization phase identity, not production key generation or a realistic noisy encrypted workload. The source archive was unavailable and the implementation is explicitly a reconstruction. The evaluation-key analysis treats the modeled transcript as a structured system of related-secret equations involving $s$ and $s^2$; the Rust API accepts caller-supplied evaluation-key pairs and does not generate that transcript. Small-degree exhaustive and meet-in-the-middle results remain finite toy diagnostics, not attacks on the implementation parameters. No concrete Ring-LWE security estimate, arbitrary-depth guarantee, side-channel resistance, or production readiness is claimed.
+
+\end{abstract}
+\begin{IEEEkeywords}
+fully homomorphic encryption, BFV, residue number system, lattice-based cryptography, exact arithmetic, reproducible validation
+\end{IEEEkeywords}
+
+\hypertarget{introduction}{%
+\section{Introduction}\label{introduction}}
+
+Fully homomorphic encryption (FHE) combines arithmetic over polynomial rings with explicit control of ciphertext noise. In BFV implementations, that arithmetic is typically supported by number-theoretic transforms, residue number systems (RNS), gadget decomposition, and relinearization. Multiplication requires particular care with integer representatives: reducing the tensor product modulo the ciphertext modulus before scale-and-round can discard quotient information needed to obtain the intended result.
+
+We study an experimental RNS-BFV implementation, with the emphasis on correctness that can be checked independently rather than on performance or security claims. The multiplication reference path uses canonical coefficient lifts in [0,Q) and an auxiliary NTT/CRT basis. Before reconstructing each product, the implementation verifies that the auxiliary modulus product exceeds the coefficient bound; coefficientwise scale-and-round is applied only after exact reconstruction.
+
+A modeled evaluation key raises a separate question. Its equations have the form b\_j+a\_j s=\(B^{j}\) \(s^{2}\)+e\_j (mod Q), so they share the secret s and the related target s². They cannot simply be counted as independent ordinary RLWE samples. We analyze this modeled transcript separately and do not infer a security level from the implementation tests.
+
+\hypertarget{contributions-and-scope}{%
+\subsection{Contributions and scope}\label{contributions-and-scope}}
+
+The work investigates the following implementation and analysis contributions, with execution scope stated explicitly:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Rust source for four-lane ciphertext-modulus arithmetic targeting $N=8192$, including candidate NTT parameters, CRT reconstruction, and modular reduction routines; GitHub Actions run 17 compiled the reconstruction and passed the ten library unit tests.
+\item
+  A nine-prime auxiliary NTT/CRT integer-lift tensor-multiplication reference path in the Rust source, with a dense $N=8192$ differential check against the four ciphertext-modulus NTT lanes and a sparse signed-integer oracle; the Rust integration test also checks tensoring and a synthetic relinearization phase identity.
+\item
+  Included executable Python audits for parameter arithmetic, a toy caller-sample BFV roundtrip, auxiliary CRT reconstruction, and the parameter-specific one-multiplication-plus-relinearization bound under the specified bounded-support assumptions.
+\item
+  An explicit joint-transcript formulation for a modeled structured evaluation key and a careful statement of what unstructured-LWE proxy analysis does not cover.
+\item
+  Reported small-parameter exhaustive and MITM candidate-search diagnostics, with exact candidate-set comparisons; the scripts and raw logs for these supplementary transcript experiments are not included in this package.
+\end{enumerate}
+
+These claims describe implementation and validation work, not a new BFV scheme or a new RNS multiplication algorithm. The exact integer-lift/tensor-product/scale-and-round sequence is part of textbook BFV multiplication semantics and is already treated in prior full-RNS BFV work; its use here as a transparent BigInt/auxiliary-CRT reference path is not by itself a novelty claim. The reproducibility package includes Python verifiers for the recovered parameters, toy caller-sample BFV arithmetic, the dense $N=8192$ auxiliary-CRT reconstruction, and the deterministic correctness bound; GitHub Actions run 17 provides the Rust compilation, unit-test, lint, and benchmark record. By contrast, Supplementary Appendices A--H report additional finite toy experiments and analytical projections for which the complete experiment scripts and raw execution logs are not included in this package; those appendix results are reported finite-instance diagnostics, not independently reproducible results from the submitted files. Whether the combined package establishes a sufficiently distinct contribution for a research journal remains unestablished.
+
+\hypertarget{related-work-and-novelty-boundary}{%
+\subsection{Related work and novelty boundary}\label{related-work-and-novelty-boundary}}
+
+The arithmetic studied here is situated within the original FV construction and subsequent full-RNS implementations. Fan and Vercauteren describe the FV multiplication/relinearization framework and its noise analysis \cite{ref1}. Bajard, Eynard, Hasan, and Zucca develop a full-RNS FV-like scheme, including RNS-compatible decryption and multiplication procedures that avoid multiprecision positional arithmetic and report implementation speedups \cite{ref2}. Their work already establishes that full-RNS FV-like arithmetic and efficient RNS rounding are prior art; neither RNS-BFV itself nor the general goal of removing multiprecision arithmetic is claimed here as novel. Separately, Bajard, Eynard, Merkiche, and Plantard \cite{ref5} study a full-RNS Babai/CVP round-off procedure for lattice-based cryptographic arithmetic and its hardware realization. That problem is distinct from the coefficientwise \(t/Q\) scale-and-round operation in FV homomorphic multiplication; \cite{ref5} is relevant RNS arithmetic background, not a direct prior implementation of the FV multiplication step studied here.
+
+The algorithmic boundary is important. Textbook BFV multiplication forms the degree-two tensor product over integer representatives and then applies coefficientwise scale-and-round; this underlying lift/multiply/scale structure is not introduced by the present implementation \cite{ref1}. BEHZ adapts the required conversions and rounding to RNS using integer arithmetic and auxiliary/redundant moduli, while HPS uses CRT basis-extension and scaling procedures with floating-point approximations, explicit precision analysis, and bounded effects on noise \cite{ref2}, \cite{ref8}. Al Badawi et al.~provide a direct implementation comparison of BEHZ and HPS on CPU and GPU, including multiplicative-depth and throughput measurements \cite{ref7}. Consequently, the present auxiliary NTT/CRT plus BigInt route must be described narrowly: it reconstructs the exact signed integer products of canonical input lifts as a correctness-reference implementation, rather than proposing a new solution to RNS scale-and-round or outperforming BEHZ/HPS. The preliminary hosted-runner measurements reported below are not comparable to optimized CPU/GPU results and support no competitiveness claim. Shen et al. provide a particularly relevant recent comparator in this journal: they present a GPU framework for comparing and accelerating BFV variants, including BEHZ and HPS, and report optimized tensoring and relinearization kernels \cite{ref9}. Their objective is GPU acceleration and comparative performance; the present reconstructed code is an arbitrary-precision correctness-reference path and makes no throughput claim. This difference in objective does not establish novelty; it makes a careful distinction from the journal's recent implementation literature essential.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Positioning relative to full-RNS BFV multiplication methods.}
+\label{tab:prior-work}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}X@{}}
+\toprule
+Aspect & BEHZ & HPS & Present prototype \\
+\midrule
+BFV multiplication and scaling & Full-RNS procedure & Full-RNS procedure & Exact integer-lift reference path \\
+Conversion and rounding & Integer arithmetic; auxiliary or redundant moduli & CRT basis extension and scaling; floating-point approximation with precision analysis & Auxiliary NTT/CRT reconstruction; BigInt scale-and-round \\
+Published implementation comparison & Compared with HPS \cite{ref7} & Compared with BEHZ \cite{ref7} & No equivalent comparative benchmark \\
+Claim made here & Prior art & Prior art & Auditable reference path; no performance or algorithmic-superiority claim \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The remaining candidate contribution is therefore the source-linked, parameter-specific correctness audit and the finite diagnostics of a modeled related-secret evaluation-key transcript. The former is a concrete instance-specific validation result, not a new general BFV noise theorem; the latter is a diagnostic characterization, not a demonstrated attack or security reduction. A sufficiently distinct methodological contribution beyond the prior full-RNS BFV literature has not yet been established.
+
+For security context, the current community guidance is the 2024 \emph{Security Guidelines for Implementing Homomorphic Encryption}, published in IACR Communications in Cryptology in 2025 \cite{ref6}. For methodological context, we cite the general LWE-estimation framework discussed by Albrecht, Player, and Scott \cite{ref3}; no scalar estimator run or output is reported. The 2018 Homomorphic Encryption Standard \cite{ref4} is used only as historical community guidance for parameter context; HomomorphicEncryption.org explicitly describes it as a security-guidelines document, not a formal standard. Neither \cite{ref3} nor \cite{ref4} validates this prototype's parameters or the modeled related-target evaluation-key transcript; they are methodological and parameter-context references only. In particular, an ordinary unstructured-LWE proxy cannot be substituted for a joint analysis of the assumed public/evaluation-key distribution.
+
+\hypertarget{mathematical-and-cryptographic-setting}{%
+\section{Mathematical and cryptographic setting}\label{mathematical-and-cryptographic-setting}}
+
+Following the FV/BFV setting \cite{ref1}, let R\_Q=Z\_Q{[}X{]}/(\(X^{N}\)+1), with N=8192 for the implementation target. The prototype uses a four-lane RNS representation of the ciphertext modulus, plaintext modulus t=65537, ternary secret coefficients, and bounded error coefficients with support {[}-2,2{]}. The relinearization gadget uses base B=2\^{}16 and L=14 levels. The support bounds are used for correctness analysis; the current arithmetic APIs accept caller-supplied samples and do not implement a production sampler. These are correctness-test parameters, not a parameter set endorsed by \cite{ref4} or a claimed security target.
+
+The public-key relation is b\_pk+a\_pk s=e\_pk (mod Q), with sign convention as implemented. The evaluation-key relations are b\_j+a\_j s=\(B^{j}\) \(s^{2}\)+e\_j (mod Q). In the Python oracle, the masks a\_j are uniform modulo Q and the residual coefficients e\_j are sampled uniformly from \([-2,2]\) solely to test the support bound. No production evaluation-key sampler is implemented in the Rust arithmetic API.
+
+\textbf{Concrete parameter instance.} The four coefficient moduli and primitive negacyclic roots are:
+
+\begin{table*}[!t]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}cXX@{}}
+\toprule\noalign{}
+Lane & Modulus q\_i & Negacyclic root psi\_i (order 2N) \\
+\midrule\noalign{}
+1 & \seqsplit{36028797002170369} & \seqsplit{22505317672356688} \\
+2 & \seqsplit{36028796951838721} & \seqsplit{29410112198941026} \\
+3 & \seqsplit{18014398508400641} & \seqsplit{9354911369072846} \\
+4 & \seqsplit{18014398507892737} & \seqsplit{12617745759101472} \\
+\bottomrule\noalign{}
+\end{tabularx}
+\end{table*}
+
+Their product is the 218-bit ciphertext modulus \[
+\begin{aligned}Q={}&\mathtt{4212491656305993541275} \\ &\mathtt{9018558916447294520846} \\ &\mathtt{8246547404789529362433}\end{aligned},
+\] with \(\Delta=\lfloor Q/65537\rfloor\) and plaintext modulus \(t=65537\). The parameter audit checks primality, pairwise coprimality, \(q_i\equiv1\pmod{2N}\), and exact order \(2N=16384\) of each \(\psi_i\). The gadget base and level count are \(B=2^{16}\) and \(L=14\). Secret coefficients in the Python reference oracle are sampled from \(\{-1,0,1\}\). Its bounded-error test sampler is uniform on \([-2,2]\), solely to exercise the full claimed support; it is not the centered-binomial law and is not asserted to be a production sampler. The Rust arithmetic APIs receive samples from the caller and do not implement either sampler. These are correctness-test parameters, not a security parameter selection.
+
+\hypertarget{implementation-architecture}{%
+\section{Implementation architecture}\label{implementation-architecture}}
+
+The source package contains modular arithmetic, negacyclic polynomial operations, RNS/CRT conversion, and caller-sample-based public-key, encryption, decryption, and evaluation-key arithmetic APIs. The Python reference oracle additionally constructs test keys and samples; the Rust arithmetic APIs do not provide a production key or error sampler. Four RNS lanes represent the ciphertext modulus. Deterministic parameter audits check the candidate NTT primes and roots; CRT reconstruction and exact Q-to-auxiliary-basis extension are implemented explicitly.
+
+The tensor-multiplication routine is a correctness reference. Each ciphertext component is used through its canonical coefficient representative in \( [0,Q) \). The Rust source defines a nine-prime auxiliary NTT/CRT reference path. For each of the four tensor products $c_0d_0$, $c_0d_1$, $c_1d_0$, and $c_1d_1$, the implementation transforms the canonical coefficient representatives in the nine auxiliary lanes, performs pointwise multiplication, and reconstructs the signed integer coefficients by centered CRT. It then adds the two middle cross-products as exact integers and applies coefficientwise $t/Q$ scale-and-round. The auxiliary modulus product $P$ is 477 bits and exceeds $2N(Q-1)^2$, which is twice the coefficient bound for each individual product of two canonical input polynomials. The code checks this uniqueness condition at runtime. It does not reconstruct the combined middle component in a $QP$ basis; rather, it reconstructs the two cross-products separately before adding them. The Python audit performs a dense $N=8192$ reconstruction and checks its residues against all four ciphertext-modulus NTT lanes, as well as a sparse signed-integer oracle. GitHub Actions run 17 compiled and executed the Rust test suite. Its $N=8192$ tensor/relinearization test uses synthetic evaluation-key pairs satisfying the gadget identity for secret polynomial $s=1$ with zero evaluation-key error; it is an arithmetic phase-identity test, not a realistic noisy key-generation or end-to-end encrypted workload. This path preserves the quotient information needed by BFV multiplication and avoids reducing a tensor component modulo $Q$ too early.
+
+\hypertarget{correctness-argument-for-one-multiplication-and-relinearization}{%
+\section{Correctness argument for one multiplication and relinearization}\label{correctness-argument-for-one-multiplication-and-relinearization}}
+
+The correctness argument follows the canonical-lift convention implemented by the BigInt reference path. Every input ciphertext component is represented coefficientwise in \( [0,Q) \). For two input ciphertexts, write their phase equations in the integer polynomial ring as
+\[
+ c_0+c_1s=\Delta m_1+e_1+Qk_1,\qquad
+ d_0+d_1s=\Delta m_2+e_2+Qk_2,
+\]
+where \(k_1,k_2\) are the quotient polynomials induced by the canonical lifts. The plaintext product is decomposed as \(P=m_1m_2=m_{12}+tH\), with \(m_{12}\) chosen coefficientwise centered modulo \(t\). The tensor components are formed over the integers, without reducing their coefficients modulo \(Q\), and then scaled coefficientwise:
+\[
+\begin{aligned}
+ U_0&=c_0d_0,\\
+ U_1&=c_0d_1+c_1d_0,\\
+ U_2&=c_1d_1,\\
+ v_j&=\operatorname{round}(tU_j/Q)\bmod Q.
+\end{aligned}
+\]
+
+Let \(r=Q-t\Delta\), so \(0\le r<t\). The three separate coefficientwise rounding residuals satisfy \(\|\rho_j\|_\infty\le1/2\), and set \(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the phase product gives the exact congruence
+\[
+ v_0+v_1s+v_2s^2=\Delta m_{12}+E_{\rm mult}\pmod Q,
+\]
+where
+\begin{align*}
+ E_{\rm mult}={}&-rH-\frac{\Delta r}{Q}P
+ +\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
+ +\frac{t}{Q}e_1e_2\\
+ &-r(m_1k_2+m_2k_1)
+ +t(e_1k_2+e_2k_1)+\rho(s).
+\end{align*}
+The displayed rational terms are interpreted as one identity: their complete sum is an integer polynomial because it equals the difference of integer phase polynomials. In particular, the term \(\Delta rP/Q\) need not be integral by itself. This identity retains plaintext wrap, canonical-lift quotients, input noise, and all three rounding residuals.
+
+For the bounded-support correctness instance, take \(N=8192\), \(t=65537\), \(\|m_i\|_\infty\le M=32768\), ternary secret and encryption randomness, and coefficientwise error support \([-2,2]\). Then each fresh ciphertext phase error obeys \(E=4N+2=32770\). The canonical-lift quotient bound is \(\|k_i\|_\infty\le K=8194\). With \(B=2^{16}\), \(L=14\), and evaluation-key residual support \([-2,2]\), gadget relinearization contributes at most
+\[
+ \|E_{\rm ks}\|_\infty\le L N(B-1)\cdot2
+ =15,032,156,160.
+\]
+
+Using \(H_{\max}=\lceil(NM^2+M)/t\rceil=134,215,681\), \(\|s\|_1\le N\), and \(\|s^2\|_1\le N^2\), the conservative coefficientwise bound implemented in \texttt{verify\_bfv\_bound.py} is
+\[
+ \|E_{\rm total}\|_\infty\le299,510,396,960,565,821.
+\]
+For the exact candidate remainder \(r=2539\), the sufficient decoding inequality is
+\[
+ tE_{\rm total}+rM
+ =19,629,012,885,604,685,408,829<Q/2.
+\]
+This is a deterministic correctness bound conditional on the stated sample supports and lift conventions. It is not a security estimate, sampler audit, or proof of arbitrary multiplicative depth. The complete term-by-term calculation and executable recomputation are in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger value was not reproduced by that audit and is not used here.
+
+This argument covers one multiplication followed by one relinearization only. It does not establish arbitrary multiplicative depth, modulus switching, or bootstrapping. Independent mathematical review remains necessary.
+
+\hypertarget{evaluation-key-structure-and-security-limitations}{%
+\section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}}
+
+The arithmetic and correctness claims in this paper are support-based. The Python oracle uses a uniform test sampler on \([-2,2]\) to exercise the support bound; the Rust APIs accept caller-supplied samples and do not implement a production sampler. Any distributional calculation below that assumes a centered-binomial \(\eta=2\) law is therefore a conditional model calculation, not a description of the executed reference sampler. This distinction must be maintained when interpreting variance or probability-mass claims.
+
+Under the modeled construction, the evaluation-key transcript consists of fourteen equations \[
+b_j+a_js=B^js^2+e_j\pmod Q,
+\] sharing the same secret \(s\) and related target \(s^2\). Under the same modeled construction, the full public transcript also includes the conventional public-key equation \(b_{pk}+a_{pk}s=e_{pk}\pmod Q\). It is therefore not justified to count the fourteen evaluation-key equations as fourteen ordinary independent RLWE samples or to estimate the public and evaluation keys separately and combine nominal security levels.
+
+An exact adjacent-level transformation illustrates both the structure and the limitation. Setting \(y_j=b_j+a_js\), one obtains \[
+b_{j+1}-Bb_j+(a_{j+1}-Ba_j)s=e_{j+1}-Be_j\pmod Q.
+\] If the fourteen masks are sampled independently and uniformly from \(R_Q\), the transformed coefficient vector \((a_{j+1}-Ba_j)_{j=0}^{12}\) is jointly uniform over \(R_Q^{13}\), since the difference map is surjective. The transformed errors, however, are correlated. Under the conditional centered-binomial eta=2 model, each original error coefficient has mass \((1,4,6,4,1)/16\) on \((-2,-1,0,1,2)\) and variance one. Before modular reduction, each adjacent-difference error has support \([-2(1+B),2(1+B)]\), variance \(1+B^2\), and covariance \(-B\) with its neighbor; nonadjacent differences are uncorrelated. The result is a system of thirteen RLWE-shaped equations whose transformed errors share one marginal distribution but are correlated across adjacent levels, not thirteen independent standard eta=2 samples under that conditional model. For the configured 218-bit modulus Q, this support lies strictly inside the centered interval, so no centered-lift wrap occurs for these adjacent differences. This parameter-specific fact does not justify treating the errors as independent or using an ordinary-LWE estimator for the joint transcript.
+
+For any transcript generated according to this model, the transformation is deterministic post-processing of the public evaluation key: it provides an alternative cryptanalytic representation, not additional information-theoretic leakage. Neither the original related-target system nor the transformed correlated-error system has been shown to yield a practical attack or a security reduction. The detailed analysis notes underlying these calculations are not included in this release package; the numerical statements here should therefore be treated as reported results pending independent reproduction.
+
+At each coefficient, the thirteen transformed errors can be written \(z=De\), where \(D\) is the first-difference matrix with scale \(B\). Their covariance is \(DD^T\), a tridiagonal matrix with diagonal entries \(B^2+1\) and adjacent entries \(-B\); its strict diagonal-dominance margin is \((B-1)^2\). The joint characteristic function is \(\prod_{k=0}^{13}\cos^4((D^Tt)_k/2)\). These exact calculations characterize dependence, not an attack or a security estimate. The corresponding audit script is not included in this release package, so the calculation is reported rather than independently reproducible from the submitted files.
+
+The exact one-coefficient probability-mass calculation for a low-variance LLL relation also shows why variance alone is an inadequate ranking criterion. Compared with the adjacent relation, one LLL row has lower variance (1,915,654,407 versus 4,294,967,297) and a narrower central 99\% quantile (111,528 versus 131,073). Its support radius is larger, however (271,334 versus 131,074), and its central 99.9\% quantile is wider (140,667 versus 131,074). This is a reported marginal distribution comparison rather than an attack result; its underlying analysis file is not included in this release package.
+
+A separate exhaustive toy-ring experiment tests the effect of replacing the original equations with adjacent target-cancelled equations and the corresponding wider error bound. In 2 of 20 trials at \(N=2,q=257,L=2,B=4\), the transformed filter retained two or three candidates while the original filter retained one. In 10 trials at \(N=8,q=65537,L=14\), both filters retained only the planted candidate. These results illustrate possible information loss from target cancellation in the tested toy settings; they say nothing conclusive about the production parameters. The experiment script and raw trial records are not included in this release package, so these results are reported finite-instance diagnostics rather than reproducible package outputs.
+
+Primal/dual, multi-sample, related-target, ring-specific, and algebraic/hybrid attacks remain relevant research directions. No complete-transcript attack cost or security reduction has been established.
+
+No scalar unstructured-LWE estimator output is reported in this submission. In any event, such a proxy would not constitute a concrete Ring-LWE estimate for the structured public/evaluation-key transcript. No scheme-level bit-security claim is made; the joint transcript still requires dedicated cryptanalysis and independent review.
+
+\hypertarget{implementation-validation}{%
+\section{Implementation validation}\label{implementation-validation}}
+
+The independent Python validation package checks the recovered ciphertext-modulus lane parameters, auxiliary-prime primality and exact root orders, the signed-CRT uniqueness bound, dense $N=8192$ centered-CRT reconstruction against all four ciphertext-modulus NTT lanes, a sparse signed-integer negacyclic oracle, a toy caller-sample BFV encryption/decryption roundtrip, and the deterministic one-multiplication correctness bound. These are arithmetic and support-bound checks; they do not audit a production sampler or establish security.
+
+GitHub Actions run 17 compiled the reconstructed Rust crate and completed \texttt{cargo fmt}, \texttt{cargo test --release --lib} (10 passed, 0 failed), \texttt{cargo clippy --all-targets --all-features}, and the Criterion benchmark suite. Clippy exited successfully but emitted lint warnings; it was not warning-free. The $N=8192$ Rust tests include a dense CRT differential check and a tensor/relinearization phase-identity test. The latter uses a synthetic evaluation key with secret polynomial $s=1$ and zero evaluation-key error. It verifies the arithmetic identity, not realistic noisy evaluation-key generation or an end-to-end encrypted BFV workload.
+
+The reconstruction is not byte-identical to the unavailable original source archive. Its nine auxiliary primes and roots were newly selected for the reconstruction. The source package therefore documents both provenance and the limits of what was recovered. The toy transcript experiments in the supplementary appendices remain reported finite-instance diagnostics: their complete scripts and raw execution logs are not included in this package. The implementation is an experimental correctness reference, not a validated production library. The mathematical correctness argument and transcript analysis remain subject to independent review.
+
+\hypertarget{toy-meet-in-the-middle-diagnostics}{%
+\section{Toy meet-in-the-middle diagnostics}\label{toy-meet-in-the-middle-diagnostics}}
+
+For the toy MITM experiment, an even-degree ternary candidate is split into two halves. The algorithm hashes right-half contributions to selected public-key coordinates, enumerates bounded error patterns on those coordinates, and then checks the complete public-key and evaluation-key residuals. At N=4, 6, and 8, its candidate set matched exhaustive enumeration in all 90 original deterministic trials.
+
+After this split, the evaluation-key residual contains the cross term \(2X^{N/2}uv\), which depends on both halves. Separate half-list hashes for the evaluation key would therefore be invalid unless that term were represented exactly. The described toy MITM procedure instead joins on the public-key relation and checks the modeled evaluation-key constraints after retrieving each pair; its implementation source is not included in this release package. No production-parameter key recovery or security impact is claimed.
+
+The adaptive coordinate selector uses a heuristic cost proxy. A frozen lambda=4 selector was tested on ten held-out toy instances per degree at q=11 and eta=2, using seed 0xC0FFEE. It selected k=(1,2,2) for N=(4,6,8), matching the fastest fixed-k median in this sample; median regret was 1.000 at each degree. This is a small-sample toy result, not evidence of generalization across q, eta, or production dimensions.
+
+A separate cross-parameter robustness audit retained lambda=4 without refitting and tested q in \{17,31\}, eta in \{1,2\}, and N in \{4,6,8\}, with eight fresh instances per cell and two timing repeats per fixed k. In all twelve cells, the selected k matched the lowest observed fixed-k median; median regret was 1.000 in every cell. Each cell made 64 exact candidate-set comparisons against exhaustive enumeration. The selected k values were (1,2,2) for q=17 at both eta values, (1,2,2) for q=31, eta=1, and (1,1,2) for q=31, eta=2, in increasing N order. This is limited evidence of robustness over these small toy settings only; it does not establish predictive performance at larger dimensions or production parameters.
+
+\hypertarget{performance-evaluation}{%
+\section{Preliminary performance baseline}\label{performance-evaluation}}
+
+GitHub Actions run 17 executed the Criterion benchmarks on a hosted Ubuntu 26.04.1 LTS runner using \texttt{rustc 1.100.0}. The available log does not retain the CPU model or memory configuration. Table~\ref{tab:initial-criterion} reports the estimates from this single hosted-runner session.
+
+\begin{table}[t]
+\caption{Initial Criterion measurements for the reconstructed reference implementation at $N=8192$.}
+\label{tab:initial-criterion}
+\centering
+\begin{tabular}{lr}
+\toprule
+Operation & Criterion estimate \\
+\midrule
+Scalar AsymRed ($w=54$) & $4.8466$--$4.8729$ ns \\
+Auxiliary-CRT negacyclic multiplication & $76.219$--$76.992$ ms \\
+BFV tensor scale-and-round & $310.32$--$310.61$ ms \\
+Auxiliary-CRT relinearization & $2.0386$--$2.0542$ s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These are preliminary execution measurements, not a controlled performance evaluation. The relinearization benchmark uses deterministic synthetic evaluation-key pairs satisfying $b_j+a_js=B^j$ for $s=1$, with zero error; it isolates the arithmetic path and is not representative of a production noisy evaluation key. The AsymRed benchmark measures one fixed near-maximum input at $w=54$ and one value of $\delta$, not a distribution-wide workload. The arbitrary-precision BigInt/auxiliary-CRT path is a correctness reference, not a tuned production BFV kernel. No comparison against BEHZ, HPS, OpenFHE, or another implementation was conducted under matched parameters, semantics, and hardware. These measurements do not support a performance-superiority claim. A stronger evaluation requires repeated runs on a fully specified host and a controlled comparison against established BFV implementations.
+
+\hypertarget{limitations-and-responsible-claims}{%
+\section{Limitations and responsible claims}\label{limitations-and-responsible-claims}}
+
+\begin{itemize}
+\tightlist
+\item
+  The work does not establish a concrete Ring-LWE security level or a 128-bit security claim.
+\item
+  The joint public/evaluation-key transcript has not received independent cryptanalytic review.
+\item
+  The correctness argument covers one multiplication and relinearization; it does not prove arbitrary multiplicative depth or include modulus switching or bootstrapping.
+\item
+  The implementation does not provide an optimized BFV multiplication. No quantitative performance result is reported in this submission.
+\item
+  No constant-time, side-channel-resistance, or comprehensive memory-remanence property has been established.
+\item
+  The toy exhaustive-search and MITM experiments do not demonstrate an attack at the production parameters.
+\item
+  The multiplication and noise proof still requires independent mathematical review.
+\end{itemize}
+
+\hypertarget{conclusion}{%
+\section{Conclusion}\label{conclusion}}
+
+This paper presents a reconstructed experimental RNS-BFV reference implementation, executable Python arithmetic and support-bound audits, a bounded correctness analysis, and reported finite toy diagnostics of a modeled structured evaluation-key transcript. GitHub Actions compiled the Rust reconstruction and passed its ten unit tests; the $N=8192$ tests include a dense CRT differential check and a synthetic tensor/relinearization phase identity. The initial Criterion run provides a preliminary hosted-runner baseline, not a controlled comparison. The nine auxiliary primes are newly selected reconstruction parameters, and the source is not byte-identical to the unavailable original archive. The correctness analysis supports one multiplication followed by relinearization under the stated support and canonical-lift assumptions; it does not establish production key generation, realistic noisy-key integration, arbitrary multiplicative depth, or a concrete security level. The toy transcript results remain finite-instance diagnostics whose full scripts and raw logs are not included in this package. Before journal submission, the multiplication proof and bound assumptions require independent mathematical review, the complete public/evaluation-key distribution requires specialist cryptanalysis, and the contribution must be assessed against established BEHZ/HPS work and recent BFV implementation research, including the GPU framework of Shen et al. No scheme-level security or performance-superiority claim is made.
+
+\newpage
+\section*{Acknowledgment}
+
+ChatGPT (OpenAI) was used to assist with drafting and editorial revision of portions of the Introduction, implementation description, validation discussion, and limitations, and to help inspect code excerpts and identify issues requiring verification. The assistance was editorial and analytical; it does not constitute independent validation of the mathematical proofs, experimental results, or security claims. The author reviewed the manuscript and remains responsible for its contents and for verifying all technical statements.
+
+\begin{thebibliography}{9}
+\bibitem{ref1} J. Fan and F. Vercauteren, “Somewhat Practical Fully Homomorphic Encryption,” IACR Cryptology ePrint Archive, Report 2012/144, 2012.
+\bibitem{ref2} J.-C. Bajard, J. Eynard, M. A. Hasan, and V. Zucca, “A Full RNS Variant of FV Like Somewhat Homomorphic Encryption Schemes,” in *Selected Areas in Cryptography — SAC 2016*, Lecture Notes in Computer Science, vol. 10532, pp. 423–442, Springer, 2017, doi: 10.1007/978-3-319-69453-5\_23.
+\bibitem{ref3} M. R. Albrecht, R. Player, and S. Scott, “On the concrete hardness of Learning with Errors,” *Journal of Mathematical Cryptology*, vol. 9, no. 3, pp. 169–203, 2015, doi: 10.1515/jmc-2015-0016.
+\bibitem{ref4} M. R. Albrecht, M. Chase, H. Chen, J. Ding, S. Goldwasser, S. Gorbunov, S. Halevi, J. Hoffstein, K. Laine, K. Lauter, S. Lokam, D. Micciancio, D. Moody, T. Morrison, A. Sahai, and V. Vaikuntanathan, “Homomorphic Encryption Standard,” IACR Cryptology ePrint Archive, Report 2019/939, 2019. Adopted by the HomomorphicEncryption.org community in 2018 as security guidance; it is not a formal standard.
+\bibitem{ref5} J.-C. Bajard, J. Eynard, N. Merkiche, and T. Plantard, “RNS Arithmetic Approach in Lattice-Based Cryptography: Accelerating the ‘Rounding-off’ Core Procedure,” in *2015 IEEE 22nd Symposium on Computer Arithmetic (ARITH)*, pp. 113–120, 2015, doi: 10.1109/ARITH.2015.30.
+\bibitem{ref6} J.-P. Bossuat, R. Cammarota, I. Chillotti, B. R. Curtis, W. Dai, H. Gong, E. Hales, D. Kim, B. Kumara, C. Lee, X. Lu, C. Maple, A. Pedrouzo-Ulloa, R. Player, Y. Polyakov, L. A. Ruiz Lopez, Y. Song, and D. Yhee, “Security Guidelines for Implementing Homomorphic Encryption,” *IACR Communications in Cryptology*, vol. 1, no. 4, art. 26, 2025, doi: 10.62056/anxra69p1; ePrint 2024/463.
+\bibitem{ref7} A. Al Badawi, Y. Polyakov, K. M. M. Aung, B. Veeravalli, and K. Rohloff, “Implementation and Performance Evaluation of RNS Variants of the BFV Homomorphic Encryption Scheme,” *IEEE Transactions on Emerging Topics in Computing*, vol. 9, no. 2, pp. 941–956, 2021, doi: 10.1109/TETC.2019.2902799.
+\bibitem{ref8} S. Halevi, Y. Polyakov, and V. Shoup, “An Improved RNS Variant of the BFV Homomorphic Encryption Scheme,” *CT-RSA 2019*, LNCS, vol. 11405, pp. 83–105, 2019, doi: 10.1007/978-3-030-12612-4\_5.
+\bibitem{ref9} S. Shen, H. Yang, W. Dai, L. Zhou, Z. Liu, and Y. Zhao, “Leveraging GPU in Homomorphic Encryption: Framework Design and Analysis of BFV Variants,” *IEEE Transactions on Computers*, vol. 73, no. 12, pp. 2817–2829, Dec. 2024, doi: 10.1109/TC.2024.3457733.
+\end{thebibliography}
+
+\end{document}
