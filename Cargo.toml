@@ -1,0 +1,24 @@
+[package]
+name = "lattice-fhe-ppml"
+version = "0.1.0"
+edition = "2021"
+description = "Reconstructed research reference harness for RNS-BFV arithmetic"
+
+[lib]
+name = "lattice_fhe_ppml"
+path = "src/lib.rs"
+
+[dependencies]
+num-bigint = "0.4"
+num-traits = "0.2"
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "bfv_n8192"
+harness = false
+
+[[bench]]
+name = "asymred"
+harness = false
