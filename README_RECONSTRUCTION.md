@@ -17,6 +17,44 @@ The nine auxiliary primes and roots are newly constructed, not recovered from th
 
 ## Validation status
 
-The Python parameter, API-contract, AsymRed and auxiliary CRT audits passed in the reconstruction environment. The Rust crate has not yet been locally compiled or executed with Cargo. GitHub Actions is configured to perform that step; its logs must be checked before claiming successful Rust execution or benchmark results.
+GitHub Actions run 17 completed successfully:
+- `cargo fmt --all`: passed.
+- `cargo test --release --lib`: 10 passed, 0 failed.
+- `cargo clippy --all-targets --all-features`: command passed with lint warnings; not warning-free.
+- Criterion benchmarks for the N=8192 arithmetic kernels and scalar AsymRed completed.
 
-Sampling remains caller-supplied. The crate does not implement a production RNG, centered-binomial sampler, production key generator, or security proof.
+The Python parameter, API-contract, AsymRed and auxiliary CRT audits also passed in the reconstruction environment. See `docs/benchmark_results_run17.md` and `docs/RECONSTRUCTION_STATUS.md` for precise scope and limitations.
+
+Sampling remains caller-supplied. The crate does not implement a production RNG, centered-binomial sampler, production key generator, or security proof. The N=8192 relinearization test checks a synthetic evaluation-key phase identity with secret polynomial 1 and zero evaluation-key error; it is not a realistic noisy-key generation or end-to-end BFV evaluation.
+
+The Criterion relinearization benchmark uses a similarly synthetic, deterministic evaluation key satisfying the exact gadget relation for secret 1. Its time is an arithmetic-kernel baseline, not an estimate for production key generation or a realistic encrypted workload.
+
+## Reproducibility and limits
+
+The hosted runner's CPU model and memory were not retained, and no controlled comparison against BEHZ, HPS, or another library has been performed. The benchmark figures are preliminary and must not be used to claim performance superiority.
+
+No constant-time, side-channel resistance, security level, or production-readiness claim is made. This artifact does not, by itself, establish novelty over existing BFV/RNS multiplication and relinearization methods.
+
+## Reproducing the checks
+
+From the repository root, after installing a current stable Rust toolchain and Python 3:
+
+```bash
+python docs/verify_reconstruction_parameters.py
+python docs/audit_reconstructed_api.py
+python scripts/verify_auxiliary_crt.py
+cargo fmt --all -- --check
+cargo test --release --lib
+cargo clippy --all-targets --all-features
+cargo bench --bench bfv_n8192 --bench asymred
+```
+
+The recorded successful CI run is linked in `docs/benchmark_results_run17.md`.
+
+## Intended use
+
+This repository is an experimental research artifact for correctness auditing and reproducibility. It is not a production cryptographic library and should not be used to protect sensitive data.
+
+## License
+
+No license has been assigned yet. All rights remain with their respective rights holders.
