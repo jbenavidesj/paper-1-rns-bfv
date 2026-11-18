@@ -69,7 +69,7 @@ fn mod_q(x: BigInt, q: &BigInt) -> BigInt {
 /// Mathematical floor division for a positive denominator. `BigInt`'s /
 /// truncates toward zero, which is not the BFV nearest-rounding convention
 /// for negative exact integer lifts.
-fn div_floor_positive(a: BigInt, b: BigInt) -> BigInt {
+fn div_floor_positive(a: BigInt, b: &BigInt) -> BigInt {
     let quotient = &a / b;
     let remainder = &a % b;
     if remainder.is_negative() { quotient - BigInt::from(1u8) } else { quotient }
@@ -285,7 +285,7 @@ mod tests {
         let a=vec![1.into(),2.into(),3.into(),4.into()];
         let b=vec![5.into(),6.into(),7.into(),8.into()];
         let got=poly_negacyclic_mul_integer(&a,&b).unwrap();
-        let expected:Vec<BigInt>=vec![-56.into(),-36.into(),2.into(),60.into()];
+        let expected:Vec<BigInt>=vec![BigInt::from(-56),BigInt::from(-36),BigInt::from(2),BigInt::from(60)];
         assert_eq!(got,expected);
     }
     #[test]
@@ -332,7 +332,7 @@ mod tests {
         let got = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
         let expected = poly_negacyclic_mul_integer(&a, &b).unwrap();
         assert_eq!(got, expected);
-        assert!(got.iter().all(|x| x.abs() < &BigInt::from(1_000_000u64)));
+        assert!(got.iter().all(|x| x.abs() < BigInt::from(1_000_000u64)));
         assert!(q > BigInt::zero());
     }
 
@@ -357,7 +357,7 @@ mod tests {
             for i in 0..N { assert_eq!(bigint_mod_u64(&exact[i], p), aa[i]); }
         }
         let coefficient_bound = BigInt::from(N) * BigInt::from(1_000_033u64).pow(2);
-        assert!(exact.iter().all(|x| x.abs() <= &coefficient_bound));
+        assert!(exact.iter().all(|x| x.abs() <= coefficient_bound.clone()));
         assert!(q_big > BigInt::zero());
     }
 
