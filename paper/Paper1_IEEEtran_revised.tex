@@ -182,6 +182,80 @@ This is a deterministic correctness bound conditional on the stated sample suppo
 
 This argument covers one multiplication followed by one relinearization only. It does not establish arbitrary multiplicative depth, modulus switching, or bootstrapping. Independent mathematical review remains necessary.
 
+\subsection{Derivation of the support parameters}
+
+The support constants used above follow from the caller-sample arithmetic
+relations. With \(b_{\rm pk}=e_{\rm pk}-a_{\rm pk}s\) and
+\(c_0=b_{\rm pk}u+e_1+\Delta m,\ c_1=a_{\rm pk}u+e_2\), the phase error is
+\(e=e_{\rm pk}u+e_1+e_2s\). Under ternary \(s,u\) and coefficient supports
+\([-2,2]\) for \(e_{\rm pk},e_1,e_2\), the convolution inequality gives
+\[
+\|e\|_\infty\le2N+2+2N=4N+2=32770=:E.
+\]
+This is a conditional deterministic support bound: the Rust API accepts
+caller-supplied samples and does not implement or validate a production
+sampler.
+
+For canonical \(c_0,c_1\in[0,Q)\), the quotient in
+\(c_0+c_1s=\Delta m+e+Qk\) obeys
+\[
+Q\|k\|_\infty\le(N+1)(Q-1)+\Delta M+E,
+\]
+hence
+\[
+\|k\|_\infty\le
+\left\lceil\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rceil
+=8194=:K.
+\]
+The plaintext-wrap bound follows from
+\(P=m_1m_2=m_{12}+tH\),
+\(\|P\|_\infty\le NM^2\), and
+\(\|m_{12}\|_\infty\le M\):
+\[
+\|H\|_\infty\le
+\left\lceil\frac{NM^2+M}{t}\right\rceil=134215681.
+\]
+
+For clarity, the seven terms used to bound the multiplication expression
+are obtained by setting
+\(P_{\max}=NM^2\), \(C_{\max}=2NME\), and \(F_{\max}=NE^2\).
+The plaintext-wrap and product terms contribute
+\[
+rH_{\max},\quad
+\left\lceil\frac{\Delta rP_{\max}}Q\right\rceil,\quad
+\left\lceil\frac{t\Delta C_{\max}}Q\right\rceil,\quad
+\left\lceil\frac{tF_{\max}}Q\right\rceil.
+\]
+The quotient/noise cross terms are bounded using
+\[
+\|m_1k_2+m_2k_1\|_\infty\le2NMK,\qquad
+\|e_1k_2+e_2k_1\|_\infty\le2NEK.
+\]
+The three rounding residuals contribute at most
+\[
+\|\rho_0+\rho_1s+\rho_2s^2\|_\infty
+\le\frac{1+\|s\|_1+\|s^2\|_1}{2}
+\le\frac{1+N+N^2}{2}.
+\]
+For the configured parameters, the seven ceiling values are
+340773614059, 340773611600, 17593259786240, 1,
+11169366322184192, 288322740765655040, and 33558529. Their sum is
+299510381928409661. The Python script verifies these integer calculations;
+the phase expansion and norm inequalities above are the mathematical
+basis for the formulas.
+
+For relinearization, if
+\(b_j+a_js=B^js^2+\epsilon_j\), with
+\(\|\epsilon_j\|_\infty\le2\), and \(d_j\) has coefficients in \([0,B)\),
+then
+\[
+\left\|\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
+\le2LN(B-1)=15032156160.
+\]
+The Rust routine does not validate the evaluation-key equations. Its
+existing large-degree test uses \(s=1\) and zero residual, and therefore
+tests the arithmetic identity rather than a realistic noisy evaluation key.
+
 \hypertarget{evaluation-key-structure-and-security-limitations}{%
 \section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}}
 
