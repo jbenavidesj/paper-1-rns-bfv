@@ -1,0 +1,57 @@
+use num_bigint::BigInt;
+use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use lattice_fhe_ppml::{
+    bfv_relinearize_auxiliary, bfv_tensor_scale_round_auxiliary,
+    ciphertext_modulus, GADGET_BASE, GADGET_LEVELS, N, T,
+};
+
+fn inputs() -> (Vec<BigInt>, Vec<BigInt>, Vec<BigInt>, Vec<BigInt>) {
+    let a = (0..N).map(|i| BigInt::from((i as u64 * 7919 + 17) % 1_000_003)).collect();
+    let b = (0..N).map(|i| BigInt::from((i as u64 * 104729 + 29) % 1_000_033)).collect();
+    let c = (0..N).map(|i| BigInt::from((i as u64 * 31 + 7) % 10_007)).collect();
+    let d = (0..N).map(|i| BigInt::from((i as u64 * 17 + 3) % 8_191)).collect();
+    (a, b, c, d)
+}
+
+fn bench_bfv_n8192(c: &mut Criterion) {
+    let q = ciphertext_modulus();
+    let (a, b, c0, c1) = inputs();
+    c.bench_function("negacyclic_mul_auxiliary_crt_n8192", |bencher| {
+        bencher.iter(|| {
+            lattice_fhe_ppml::poly_negacyclic_mul_auxiliary_crt(
+                black_box(&a), black_box(&b),
+            ).unwrap()
+        })
+    });
+
+    let (d0, d1, _, _) = inputs();
+    c.bench_function("bfv_tensor_scale_round_auxiliary_n8192", |bencher| {
+        bencher.iter(|| bfv_tensor_scale_round_auxiliary(
+            black_box(&a), black_box(&b), black_box(&d0), black_box(&d1), &q, T,
+        ).unwrap())
+    });
+
+    let c2: Vec<BigInt> = (0..N).map(|i| BigInt::from((i as u64 * 101 + 9) % 1_000_003)).collect();
+    let mut eval_key = Vec::with_capacity(GADGET_LEVELS);
+    for j in 0..GADGET_LEVELS {
+        let bj = BigInt::from(GADGET_BASE).pow(j as u32);
+        let mut a_j = Vec::with_capacity(N);
+        let mut b_j = Vec::with_capacity(N);
+        for i in 0..N {
+            let av = BigInt::from((i as u64 * 97 + j as u64 * 101 + 1) % 1_000_003);
+            let mut bv = (&bj - &av) % &q;
+            if bv.sign() == num_bigint::Sign::Minus { bv += &q; }
+            b_j.push(bv);
+            a_j.push(av);
+        }
+        eval_key.push((b_j, a_j));
+    }
+    c.bench_function("bfv_relinearize_auxiliary_n8192", |bencher| {
+        bencher.iter(|| bfv_relinearize_auxiliary(
+            black_box(&c0), black_box(&c1), black_box(&c2),
+            black_box(&eval_key), &q,
+        ).unwrap())
+    });
+}
+criterion_group!(benches, bench_bfv_n8192);
+criterion_main!(benches);
