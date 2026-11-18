@@ -21,6 +21,7 @@
 - The nine-lane CRT modulus product is 477 bits; the signed uniqueness bound is 450 bits; floor of their ratio is 134217728.
 - `docs/audit_reconstructed_api.py`: caller-sample API contract checks passed.
 - `docs/verify_reconstruction_parameters.py`: recovered lane/root checks, deterministic toy arithmetic, and 800,000 AsymRed comparisons passed.
+- `scripts/verify_bfv_bound.py`: term-by-term integer recomputation of the one-multiplication bound passed; the earlier larger manuscript number was not reproduced and has been superseded by the reproducible value documented in `docs/BFV_CORRECTNESS_AUDIT.md`.
 - These Python checks do not compile or execute the Rust crate.
 
 ## Rust verification: GitHub Actions run 17
