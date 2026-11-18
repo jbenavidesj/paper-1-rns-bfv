@@ -1,0 +1,4 @@
+Original archive filename: paper1_rust_harness_eta2_aligned.zip
+Recorded original SHA-256: c4ae3bbcb56fc5382cd043eda364b7b99bc2320b70a11aa22b20b3be65d74f1c
+Status: the original archive bytes were not recoverable in the current file store.
+This reconstructed package is newly authored and is not byte-identical to it.
