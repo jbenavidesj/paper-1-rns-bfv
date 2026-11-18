@@ -15,19 +15,28 @@
 - N=8192 auxiliary tensor multiplication and auxiliary relinearization.
 - Criterion benchmarks and GitHub Actions validation workflow.
 
-## Verification completed in the Python environment
+## Verification completed in Python
 
 - `scripts/verify_auxiliary_crt.py`: deterministic 64-bit primality, exact root orders, signed CRT bound, dense N=8192 CRT reconstruction checked against all four ciphertext NTT lanes, and sparse signed-integer negacyclic oracle passed.
 - The nine-lane CRT modulus product is 477 bits; the signed uniqueness bound is 450 bits; floor of their ratio is 134217728.
-- The source/API boundary is checked by `docs/audit_reconstructed_api.py`.
-- AsymRed and original parameter audit scripts are retained.
+- `docs/audit_reconstructed_api.py`: caller-sample API contract checks passed.
+- `docs/verify_reconstruction_parameters.py`: recovered lane/root checks, deterministic toy arithmetic, and 800,000 AsymRed comparisons passed.
+- These Python checks do not compile or execute the Rust crate.
 
-## Rust verification
+## Rust verification: GitHub Actions run 17
 
-The reconstructed Rust crate has not yet been verified locally with Cargo. The GitHub Actions workflow is configured to format, compile, run the N=8192 Rust tests, lint, and execute Criterion benchmarks on a Rust runner. Its actual result must be inspected before the manuscript states that Rust execution or performance has been validated.
+- `cargo fmt --all`: passed.
+- `cargo test --release --lib`: 10 passed, 0 failed, 0 ignored.
+- `cargo clippy --all-targets --all-features`: command exited successfully but emitted lint warnings. It is not warning-free.
+- Criterion benchmark commands for N=8192 multiplication, tensor scale-and-round, relinearization, and AsymRed completed successfully.
+- See `docs/benchmark_results_run17.md` for the run identity, measurements, and limits.
 
-No security, constant-time, production-readiness, or performance claim follows from this reconstruction.
+## Interpretation and limits
+
+The CI result establishes compilation and execution of this reconstructed crate and its current test suite. It does not establish full production BFV correctness, secure sampling/key generation, constant-time behavior, a security level, or production readiness. The N=8192 tests cover exact arithmetic oracles, dense differential checks, a toy caller-sample encryption/decryption roundtrip, and a synthetic evaluation-key phase identity.
+
+The Criterion figures are a preliminary hosted-runner baseline only. CPU model and memory were not retained, and no controlled comparison against BEHZ, HPS, or another library has been performed. Do not claim performance superiority.
 
 ## Additional mathematical correction
 
-The reconstructed scale-and-round routines use explicit mathematical floor division for negative exact integer lifts. Rust `BigInt` division truncates toward zero; using it directly would be incorrect for negative tensor coefficients. A regression test has been added.
+The reconstructed scale-and-round routines use explicit mathematical floor division for negative exact integer lifts. Rust `BigInt` division truncates toward zero; using it directly would be incorrect for negative tensor coefficients. A regression test covers this behavior.
