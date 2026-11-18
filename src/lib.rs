@@ -415,7 +415,10 @@ mod tests {
 
 
 fn bigint_mod_u64(x: &BigInt, p: u64) -> u64 {
-    (x % BigInt::from(p)).to_u64().expect("nonnegative residue fits u64")
+    let modulus = BigInt::from(p);
+    let residue = x % &modulus;
+    let canonical = if residue.is_negative() { residue + &modulus } else { residue };
+    canonical.to_u64().expect("canonical residue fits u64")
 }
 
 /// Exact negacyclic multiplication through nine auxiliary NTT lanes and
