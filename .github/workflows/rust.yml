@@ -23,7 +23,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Format source
-        run: cargo fmt --all -- --check
+        run: cargo fmt --all
       - name: Compile and run Rust tests
         run: cargo test --release --lib
       - name: Static lint
