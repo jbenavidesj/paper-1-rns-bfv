@@ -33,8 +33,12 @@ The following are the Criterion estimates reported by this one hosted CI run. Br
 
 These measurements establish that the benchmark harness ran successfully on the recorded hosted runner. They are a first execution baseline, not a performance comparison and not evidence of superiority over BEHZ, HPS, other libraries, or optimized native implementations. The hosted runner's CPU model and memory were not retained in the log, so machine-level reproducibility is incomplete.
 
-The benchmark functions use deterministic caller-supplied inputs. They measure the listed arithmetic kernels, not a complete production BFV application, key generation, encryption/decryption throughput, end-to-end workloads, or constant-time behavior. A repeat run on a pinned/recorded machine and a comparison against a clearly specified baseline are needed before making performance claims in the manuscript.
+The benchmark functions use deterministic caller-supplied inputs. In particular, the relinearization benchmark constructs synthetic evaluation-key pairs satisfying `b_j + a_j*s = B^j` for the secret polynomial `s=1`, with zero evaluation-key error. This isolates the gadget decomposition and arithmetic path; it is not a realistic noisy evaluation key. The AsymRed benchmark uses one fixed near-maximum input at `w=54` and one `delta`, so its timing is a microbenchmark of that case, not a distribution-wide performance characterization. These measurements cover the listed arithmetic kernels, not a complete production BFV application, key generation, encryption/decryption throughput, end-to-end workloads, or constant-time behavior. A repeat run on a pinned/recorded machine and a comparison against a clearly specified baseline are needed before making performance claims in the manuscript.
 
 ## Outstanding quality work
 
 Clippy completed successfully but reported warnings, including `needless_range_loop`, `too_many_arguments`, `type_complexity`, `unnecessary_cast`, and `items_after_test_module`. These should be triaged and either fixed or narrowly justified. The current CI workflow does not promote warnings to errors.
+
+## Benchmark-input qualification
+
+The relinearization benchmark's synthetic evaluation key is constructed so that `b_j + a_j*s = B^j` for `s=1`, with no error term. The measured result is therefore an arithmetic-path baseline under a deliberately simple deterministic key relation. It must not be interpreted as realistic BFV relinearization performance with a generated secret and noisy evaluation key.
