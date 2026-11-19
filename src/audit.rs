@@ -63,6 +63,97 @@ pub struct AuditPrime {
     pub psi: u64,
 }
 
+
+/// Fixed-size digest binding the ordered inputs and complete candidate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AuditBinding(pub [u8; 32]);
+
+/// Append an unambiguous length-prefixed byte string to a transcript.
+fn append_field(transcript: &mut Vec<u8>, bytes: &[u8]) {
+    transcript.extend_from_slice(&(bytes.len() as u64).to_be_bytes());
+    transcript.extend_from_slice(bytes);
+}
+
+/// Canonically encode the statement being audited.
+///
+/// The encoding is domain-separated and binds N, Q, ordered input vectors,
+/// and the complete signed candidate vector. A production caller must use a
+/// collision-resistant 256-bit digest (for example SHA-256) as the hash.
+pub fn audit_statement_bytes(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+) -> Result<Vec<u8>, String> {
+    if a.len() != N || b.len() != N || candidate.len() != N {
+        return Err(format!("binding requires all polynomial vectors to have N={N} coefficients"));
+    }
+    let q = ciphertext_modulus();
+    if a.iter().chain(b.iter()).any(|x| x.is_negative() || x >= &q) {
+        return Err("binding inputs must be canonical coefficients in [0,Q)".into());
+    }
+    let q_minus_one = &q - BigInt::from(1u8);
+    let bound = BigInt::from(N) * &q_minus_one * &q_minus_one;
+    if candidate.iter().any(|x| x.abs() > bound) {
+        return Err("binding candidate coefficient exceeds the product bound".into());
+    }
+
+    let mut transcript = b"RNS-BFV-INDEPENDENT-PRIME-AUDIT-v1".to_vec();
+    transcript.extend_from_slice(&(N as u64).to_be_bytes());
+    append_field(&mut transcript, &q.to_signed_bytes_be());
+
+    for polynomial in [a, b, candidate] {
+        transcript.extend_from_slice(&(polynomial.len() as u64).to_be_bytes());
+        for coefficient in polynomial {
+            append_field(&mut transcript, &coefficient.to_signed_bytes_be());
+        }
+    }
+    Ok(transcript)
+}
+
+/// Compute a binding digest for the complete audit statement.
+///
+/// The supplied hash must be a collision-resistant 256-bit digest in protocol
+/// use. This function deliberately does not choose or provide the hash algorithm.
+pub fn compute_audit_binding<F>(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+    hash: F,
+) -> Result<AuditBinding, String>
+where
+    F: FnOnce(&[u8]) -> [u8; 32],
+{
+    let transcript = audit_statement_bytes(a, b, candidate)?;
+    Ok(AuditBinding(hash(&transcript)))
+}
+
+/// Verify the binding before requesting challenge randomness, then select
+/// and run one independent-prime audit.
+///
+/// The supplied hash must be collision-resistant. The random-word source must
+/// be verifier-controlled and cryptographic in a real protocol. The closure
+/// is not invoked unless the recomputed statement digest matches the binding.
+pub fn audit_negacyclic_product_with_binding<F, H>(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+    binding: AuditBinding,
+    pool: &[AuditPrime],
+    hash: H,
+    next_u64: F,
+) -> Result<SampledAuditResult, String>
+where
+    F: FnMut() -> u64,
+    H: FnOnce(&[u8]) -> [u8; 32],
+{
+    validate_audit_prime_pool(pool)?;
+    let transcript = audit_statement_bytes(a, b, candidate)?;
+    if hash(&transcript) != binding.0 {
+        return Err("audit statement does not match its pre-challenge binding".into());
+    }
+    audit_negacyclic_product_with_sampled_prime(a, b, candidate, pool, next_u64)
+}
+
 /// Result of an audit using a prime sampled from a supplied pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SampledAuditResult {
