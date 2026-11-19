@@ -430,12 +430,10 @@ mod tests {
 
         let mut eval_key = Vec::with_capacity(GADGET_LEVELS);
         let mut expected_error = vec![BigInt::zero(); N];
-        let mut digits_by_level = Vec::with_capacity(GADGET_LEVELS);
         let mut residual = c2.clone();
         for j in 0..GADGET_LEVELS {
             let digits: Vec<BigInt> = residual.iter().map(|x| x % &base).collect();
             for i in 0..N { residual[i] = (&residual[i] - &digits[i]) / &base; }
-            digits_by_level.push(digits.clone());
 
             let a: Vec<BigInt> = (0..N)
                 .map(|i| BigInt::from((i as u64 * 104729 + j as u64 * 13007 + 17) % 1_000_000_007))
@@ -462,7 +460,8 @@ mod tests {
         assert!(residual.iter().all(BigInt::is_zero));
 
         let (r0, r1) = bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
-        let phase = (0..N).map(|i| mod_q(&r0[i] + &mul_sparse(&r1, &secret_terms)[i], &q)).collect::<Vec<_>>();
+        let r1s = mul_sparse(&r1, &secret_terms);
+        let phase = (0..N).map(|i| mod_q(&r0[i] + &r1s[i], &q)).collect::<Vec<_>>();
         let message_phase = mul_sparse(&c2, &secret_square_terms);
         let expected = (0..N).map(|i| mod_q(&message_phase[i] + &expected_error[i], &q)).collect::<Vec<_>>();
         assert_eq!(phase, expected);
