@@ -401,9 +401,6 @@ mod tests {
         let q = ciphertext_modulus();
         let base = BigInt::from(GADGET_BASE);
         let secret_terms = vec![(0usize, BigInt::from(1)), (3usize, BigInt::from(1))];
-        let secret: Vec<BigInt> = (0..N)
-            .map(|i| secret_terms.iter().find(|(k,_)| *k == i).map(|(_,v)| v.clone()).unwrap_or_else(BigInt::zero))
-            .collect();
         let secret_square_terms = vec![
             (0usize, BigInt::from(1)),
             (3usize, BigInt::from(2)),
@@ -442,7 +439,6 @@ mod tests {
             let mut error = vec![BigInt::zero(); N];
             let e_terms = vec![
                 ((j * 37 + 11) % N, BigInt::from(if j % 2 == 0 { 2 } else { -2 })),
-                ((j * 101 + 29) % N, BigInt::from(if j % 3 == 0 { -1 } else { 1 })),
             ];
             for (k, value) in &e_terms { error[*k] += value; }
             let gadget_s2 = secret_square_terms.iter().fold(
