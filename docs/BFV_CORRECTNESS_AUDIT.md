@@ -196,9 +196,15 @@ base-\(B\) digit has coefficients in \([0,B)\), then
 \left\|\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
 \le2LN(B-1)=15032156160.
 \]
-The Rust routine does not check the evaluation-key relation. Its existing
-large-degree test uses \(s=1\) and zero residual, so it is not a noisy-key
-test.
+The Rust routine does not check the evaluation-key relation. In addition to
+the earlier zero-residual test with \(s=1\), the test
+\texttt{full\_n8192\_relinearization\_with\_nonzero\_sparse\_key\_errors}
+constructs a deterministic key transcript with \(s=1+X^3\), dense gadget
+digits, and one nonzero sparse error coefficient of magnitude two at each
+level. It verifies the phase against the explicitly accumulated error
+contribution and checks the centered accumulated error against the stated
+conservative bound. This is a constructed arithmetic test, not production
+key generation, a sampled noisy-key distribution, or a sampler audit.
 
 The aggregate is
 \[
