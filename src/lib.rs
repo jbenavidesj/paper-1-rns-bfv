@@ -7,7 +7,8 @@
 //! Sampling is deliberately caller-supplied. This crate does not provide a
 //! production RNG, CBD sampler, key generator, or security implementation.
 
-pub mod asymred;\npub mod audit;
+pub mod asymred;
+pub mod audit;
 
 use num_bigint::BigInt;
 use num_traits::{Zero, ToPrimitive};
