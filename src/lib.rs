@@ -697,3 +697,26 @@ pub fn bfv_tensor_scale_round_auxiliary(
     };
     Ok((scale(x0), scale(x1), scale(x2)))
 }
+
+/// Exact tensor-and-scale operation for signed integer lifts at the configured
+/// Q and N=8192. This is a diagnostic/reference path; it does not replace the
+/// canonical BFV API or assert a different encryption convention.
+pub fn bfv_tensor_scale_round_auxiliary_signed(
+    c0: &[BigInt], c1: &[BigInt], d0: &[BigInt], d1: &[BigInt], q: &BigInt, t: u64,
+) -> Result<(Vec<BigInt>, Vec<BigInt>, Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
+    check_poly_len(&[c0, c1, d0, d1])?;
+    if q != &ciphertext_modulus() { return Err("auxiliary path is parameterized for the configured Q".into()); }
+    if t < 2 { return Err("plaintext modulus t must be >= 2".into()); }
+    let x0 = poly_negacyclic_mul_auxiliary_crt_signed(c0, d0)?;
+    let x01 = poly_negacyclic_mul_auxiliary_crt_signed(c0, d1)?;
+    let x10 = poly_negacyclic_mul_auxiliary_crt_signed(c1, d0)?;
+    let x2 = poly_negacyclic_mul_auxiliary_crt_signed(c1, d1)?;
+    let x1: Vec<BigInt> = x01.iter().zip(x10.iter()).map(|(a, b)| a + b).collect();
+    let tb = BigInt::from(t);
+    let half_q = q / 2;
+    let scale = |v: Vec<BigInt>| -> Vec<BigInt> {
+        v.into_iter().map(|x| mod_q(div_floor_positive(x * &tb + &half_q, q), q)).collect()
+    };
+    Ok((scale(x0), scale(x1), scale(x2)))
+}
