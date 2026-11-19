@@ -67,6 +67,35 @@ fn challenge_index_sampling_uses_unbiased_rejection_and_handles_edges() {
 }
 
 #[test]
+fn sampled_prime_wrapper_selects_then_audits_the_candidate() {
+    use lattice_fhe_ppml::audit::{
+        audit_negacyclic_product_with_sampled_prime, generate_audit_prime_pool,
+    };
+
+    let (a, b) = sparse_inputs();
+    let exact = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
+    let pool = generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 3, 512).unwrap();
+
+    // Pool length three: reject zero, then select index one from word four.
+    let mut words = [0u64, 4u64].into_iter();
+    let result = audit_negacyclic_product_with_sampled_prime(
+        &a, &b, &exact, &pool, || words.next().unwrap(),
+    ).unwrap();
+
+    assert_eq!(result.prime_index, 1);
+    assert_eq!(result.prime, pool[1]);
+    assert!(result.accepted);
+
+    let mut corrupted = exact;
+    corrupted[0] += 1;
+    let rejected = audit_negacyclic_product_with_sampled_prime(
+        &a, &b, &corrupted, &pool, || 4u64,
+    ).unwrap();
+    assert_eq!(rejected.prime_index, 1);
+    assert!(!rejected.accepted);
+}
+
+#[test]
 fn experimental_audit_prime_and_root_are_valid_and_independent() {
     validate_audit_prime(AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL).unwrap();
 }
