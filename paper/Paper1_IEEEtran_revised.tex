@@ -268,14 +268,31 @@ The modeled evaluation-key relation is
 b_j+a_js=B^js^2+\epsilon_j\pmod Q,\qquad
 0\le j<L,
 \]
-with \(\|\epsilon_j\|_\infty\le2\). The base-\(B\) digits satisfy
-\(c_2=\sum_{j=0}^{L-1}d_jB^j\), with coefficients of each \(d_j\) in
-\([0,B)\). The relinearization residual is \(\sum_jd_j\epsilon_j\). Since
-\(\|d_j\|_1\le N(B-1)\),
+with \(\|\epsilon_j\|_\infty\le2\). The implementation uses
+\(B=2^{16}\) and \(L=14\), for which \(B^L=2^{224}>Q\). For each
+coefficient \(x\) of the canonical representative \(c_2\in[0,Q)\), the
+successive Euclidean divisions
 \[
-\|E_{\rm ks}\|_\infty\le2LN(B-1)=15032156160.
+x^{(0)}=x,\qquad
+d_j=x^{(j)}\bmod B,\qquad
+x^{(j+1)}=(x^{(j)}-d_j)/B
 \]
-The Rust routine accepts evaluation-key pairs and does not verify these equations. Its existing large-degree test uses \(s=1\) and zero residual; it tests the arithmetic identity, not a realistic noisy evaluation key.
+produce digits \(0\le d_j<B\) and \(x=\sum_{j=0}^{L-1}d_jB^j\);
+the strict inequality \(c_2<Q<B^L\) guarantees that the final quotient
+is zero. Thus \(c_2=\sum_jd_jB^j\) coefficientwise, and
+\(\|d_j\|_1\le N(B-1)\). Under the stated evaluation-key relation, the
+relinearization phase residual is \(\sum_jd_j\epsilon_j\). The
+negacyclic convolution inequality therefore gives
+\[
+\|E_{\rm ks}\|_\infty
+\le\sum_{j=0}^{L-1}\|d_j\|_1\|\epsilon_j\|_\infty
+\le2LN(B-1)=15032156160.
+\]
+This is conditional on the evaluation-key equations and their error
+supports. The Rust routine accepts caller-supplied evaluation-key pairs and
+does not verify those equations. Its existing large-degree test uses
+\(s=1\) and zero residual; it tests the arithmetic identity, not a realistic
+noisy evaluation key.
 
 Combining the bounds,
 \[
