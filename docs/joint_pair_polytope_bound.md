@@ -124,3 +124,16 @@ The script uses integer arithmetic for all 64 vertex evaluations and checks the 
 - The result covers only the cross-ciphertext multiplication-noise component. It does not replace the complete correctness analysis or establish a new BFV scheme.
 
 Accordingly, this is a mathematically checkable refinement candidate and a basis for literature comparison, not yet a claim of journal-level novelty.
+
+
+## Prior-art boundary (mandatory before any novelty claim)
+
+Three closely related sources must be treated as direct prior art:
+
+1. Kim, Polyakov, and Zucca, *Revisiting Homomorphic Encryption Schemes for Finite Fields*, IACR ePrint 2021/204 / ASIACRYPT 2021. Their BFV multiplication analysis already derives a quotient bound for the integer-lift term and a full multiplication-noise estimate. They define a ring expansion factor \(\delta_R\) with \(\|ab\|_\infty\le\delta_R\|a\|_\infty\|b\|_\infty\), state the deterministic \(\delta_R=N\) bound, and discuss \(2\sqrt N\) as a closer-to-observed heuristic. Their quotient estimate is \((\delta_R B_{\rm key}+3)/2\) under their centered-representative convention and assumptions. This is directly relevant to our support-conditioned interval and quotient analysis.
+2. Aggarwal, Li, and Swain, *Improved Noise Bound in BFV Homomorphic Encryption and Its Application to Multiplication*, IACR ePrint 2025/899, later published as an ACNS Workshops 2025 paper. It changes the secret/error sampling spaces and applies the modified noise analysis to Kim et al.'s multiplication method.
+3. Aggarwal and Swain, *Reducing Noise Growth in BFV Homomorphic Encryption: An Improved Sampling Approach for Privacy Preserving Computation*, IEEE Access 14 (2026), 93185–93196, DOI 10.1109/ACCESS.2026.3705488. It develops the sampling-space approach further and reports an OpenFHE evaluation with up to 6.03% lower multiplication execution time.
+
+The present polytope calculation is not the same sampling contribution: it keeps the existing ciphertext/message/error model and maximizes the bilinear two-input summand over a support-conditioned continuous polytope. However, the underlying idea of tightening BFV multiplication noise bounds is already established, and the 2021 paper already treats quotient bounds and multiplication noise. Also, Kim et al.'s cited analysis uses centered representatives, whereas this implementation's audit contract uses canonical lifts in \([0,Q)\); these lift conventions must be reconciled before claiming a strictly stronger result.
+
+**Current assessment:** the polytope inequality is mathematically valid under its stated canonical-lift assumptions, but its gain at the universal dense-support bound \(h=N\) is only 0.01175%. It is therefore not presently a persuasive standalone novelty claim. Keep it as a supplementary deterministic refinement until a matched-assumption comparison against the cited analyses demonstrates a material advantage. The toy exhaustive result is validation of the relaxation on a finite instance, not evidence of novelty.
