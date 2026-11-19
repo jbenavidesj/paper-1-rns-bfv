@@ -56,6 +56,101 @@ pub fn is_prime_u64(n: u64) -> bool {
     true
 }
 
+/// One eligible audit modulus together with a primitive 2N-th root.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AuditPrime {
+    pub modulus: u64,
+    pub psi: u64,
+}
+
+/// Find a deterministic exact-order root for an eligible prime.
+///
+/// Searching successive bases makes the output reproducible. This is a
+/// parameter-generation routine, not a source of cryptographic randomness.
+fn derive_audit_root(prime: u64) -> Result<u64, String> {
+    let order = 2 * N as u64;
+    if prime < (1u64 << 63) || prime % order != 1 || !is_prime_u64(prime) {
+        return Err("root derivation requires an eligible 64-bit prime".into());
+    }
+    let exponent = (prime - 1) / order;
+    let mut base = 2u64;
+    while base < prime {
+        let psi = pow_mod_u64(base, exponent, prime);
+        if pow_mod_u64(psi, N as u64, prime) == prime - 1 {
+            return Ok(psi);
+        }
+        base += 1;
+    }
+    Err("could not derive an exact-order audit root".into())
+}
+
+/// Deterministically enumerate an eligible audit-prime pool at or above
+/// start, scanning the progression r = 1 (mod 2N).
+///
+/// max_candidates bounds the number of progression elements examined.
+/// The returned primes are strictly increasing. The scan is reproducible,
+/// but its output is public and must not be treated as a random challenge.
+pub fn generate_audit_prime_pool(
+    start: u64,
+    count: usize,
+    max_candidates: usize,
+) -> Result<Vec<AuditPrime>, String> {
+    if count == 0 {
+        return Err("audit prime pool size must be positive".into());
+    }
+    if max_candidates < count {
+        return Err("candidate-search limit must be at least the requested pool size".into());
+    }
+    if start < (1u64 << 63) {
+        return Err("audit-prime search must start at or above 2^63".into());
+    }
+
+    let step = 2 * N as u64;
+    let remainder = start % step;
+    let adjustment = (1 + step - remainder) % step;
+    let mut candidate = start
+        .checked_add(adjustment)
+        .ok_or("audit-prime search start overflows u64")?;
+    let mut pool = Vec::with_capacity(count);
+
+    for _ in 0..max_candidates {
+        if candidate < (1u64 << 63) {
+            return Err("audit-prime candidate fell below 2^63".into());
+        }
+        if !AUX_Q.contains(&candidate) && is_prime_u64(candidate) {
+            let psi = derive_audit_root(candidate)?;
+            pool.push(AuditPrime { modulus: candidate, psi });
+            if pool.len() == count {
+                validate_audit_prime_pool(&pool)?;
+                return Ok(pool);
+            }
+        }
+        match candidate.checked_add(step) {
+            Some(next) => candidate = next,
+            None => break,
+        }
+    }
+
+    Err(format!(
+        "search limit exhausted: found {} of {count} eligible audit primes",
+        pool.len()
+    ))
+}
+
+/// Validate a finite audit-prime pool and its canonical increasing order.
+pub fn validate_audit_prime_pool(pool: &[AuditPrime]) -> Result<(), String> {
+    if pool.is_empty() {
+        return Err("audit prime pool must not be empty".into());
+    }
+    for (index, item) in pool.iter().enumerate() {
+        validate_audit_prime(item.modulus, item.psi)?;
+        if index > 0 && pool[index - 1].modulus >= item.modulus {
+            return Err("audit prime pool must be strictly increasing and duplicate-free".into());
+        }
+    }
+    Ok(())
+}
+
 /// Validate the public arithmetic parameters of an independent audit lane.
 pub fn validate_audit_prime(prime: u64, psi: u64) -> Result<(), String> {
     if prime < (1u64 << 63) {
