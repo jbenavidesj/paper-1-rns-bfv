@@ -151,6 +151,30 @@ where
     Ok(AuditBinding(hash(&transcript)))
 }
 
+/// Verify a SHA-256 commitment before sampling and auditing the challenge prime.
+pub fn audit_negacyclic_product_with_sha256_binding<F>(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+    binding: AuditBinding,
+    pool: &[AuditPrime],
+    next_u64: F,
+) -> Result<SampledAuditResult, String>
+where
+    F: FnMut() -> u64,
+{
+    audit_negacyclic_product_with_binding(
+        a, b, candidate, binding, pool,
+        |bytes| {
+            let digest = Sha256::digest(bytes);
+            let mut out = [0u8; 32];
+            out.copy_from_slice(&digest);
+            out
+        },
+        next_u64,
+    )
+}
+
 /// Verify the binding before requesting challenge randomness, then select
 /// and run one independent-prime audit.
 ///
