@@ -35,3 +35,8 @@ This describes the artifact; it is not a claim that the combination is novel. Be
 - Halevi, Polyakov, and Shoup, “An Improved RNS Variant of the BFV Homomorphic Encryption Scheme,” IACR ePrint 2018/117 / SAC 2019 (HPS).
 - Al Badawi et al., “Implementation and Performance Evaluation of RNS Variants of the BFV Homomorphic Encryption Scheme,” IEEE Transactions on Emerging Topics in Computing, 9(2), 941–956, 2021, doi:10.1109/TETC.2019.2902799.
 - Shen et al., “Leveraging GPU in Homomorphic Encryption: Framework Design and Analysis of BFV Variants,” IEEE Transactions on Computers, 73(12), 2817–2829, 2024, doi:10.1109/TC.2024.3457733.
+
+
+## Exact information loss of the adjacent-level map
+
+For the map \(T:R_Q^{14}\to R_Q^{13}\), \((Tx)_j=x_{j+1}-Bx_j\), the manuscript now records that T is surjective and \(\ker T=\{(\lambda,B\lambda,\ldots,B^{13}\lambda):\lambda\in R_Q\}\). Thus the difference vector alone omits one ring element from each original 14-component vector. Applied to the public \(a\)- and \(b\)-vectors, the transformed transcript does not recover their level-zero components; retaining \(a_0,b_0\) together with the differences reconstructs the original vectors. The transformed 13 equations cancel the common target but are a projection, not an information-preserving equivalent reformulation of the 14-equation transcript. This algebraic fact does not imply an attack or security loss.
