@@ -129,133 +129,148 @@ Their product is the 218-bit ciphertext modulus \[
 
 The source package contains modular arithmetic, negacyclic polynomial operations, RNS/CRT conversion, and caller-sample-based public-key, encryption, decryption, and evaluation-key arithmetic APIs. The Python reference oracle additionally constructs test keys and samples; the Rust arithmetic APIs do not provide a production key or error sampler. The four NTT-compatible primes factor the configured ciphertext modulus and provide independent modular differential checks. The Rust reference arithmetic itself uses BigInt coefficients modulo $Q$, rather than a native four-lane ciphertext representation. The auxiliary nine-prime NTT/CRT path reconstructs exact signed integer products; deterministic parameter audits check all ciphertext and auxiliary NTT primes and roots.
 
-The tensor-multiplication routine is a correctness reference. Each ciphertext component is used through its canonical coefficient representative in \( [0,Q) \). The Rust source defines a nine-prime auxiliary NTT/CRT reference path. For each of the four tensor products $c_0d_0$, $c_0d_1$, $c_1d_0$, and $c_1d_1$, the implementation transforms the canonical coefficient representatives in the nine auxiliary lanes, performs pointwise multiplication, and reconstructs the signed integer coefficients by centered CRT. It then adds the two middle cross-products as exact integers and applies coefficientwise $t/Q$ scale-and-round. The auxiliary modulus product $P$ is 477 bits and exceeds $2N(Q-1)^2$, which is twice the coefficient bound for each individual product of two canonical input polynomials. The code checks this uniqueness condition at runtime. It does not reconstruct the combined middle component in a $QP$ basis; rather, it reconstructs the two cross-products separately before adding them. The Python audit performs a dense deterministic $N=8192$ reconstruction with bounded small coefficients and checks its residues against all four ciphertext-modulus NTT lanes, as well as a sparse signed-integer oracle. GitHub Actions run 17 compiled and executed the Rust test suite. Its $N=8192$ tensor/relinearization test uses synthetic evaluation-key pairs satisfying the gadget identity for secret polynomial $s=1$ with zero evaluation-key error; it is an arithmetic phase-identity test, not a realistic noisy key-generation or end-to-end encrypted workload. This path preserves the quotient information needed by BFV multiplication and avoids reducing a tensor component modulo $Q$ too early.
+The tensor-multiplication routine is a correctness reference. Each ciphertext component is used through its canonical coefficient representative in \( [0,Q) \). The Rust source defines a nine-prime auxiliary NTT/CRT reference path. For each of the four tensor products $c_0d_0$, $c_0d_1$, $c_1d_0$, and $c_1d_1$, the implementation transforms the canonical coefficient representatives in the nine auxiliary lanes, performs pointwise multiplication, and reconstructs the signed integer coefficients by centered CRT. It then adds the two middle cross-products as exact integers and applies coefficientwise $t/Q$ scale-and-round. The auxiliary modulus product $P$ is 477 bits and exceeds $2N(Q-1)^2$, which is twice the coefficient bound for each individual product of two canonical input polynomials. The code checks this uniqueness condition at runtime. It does not reconstruct the combined middle component in a $QP$ basis; rather, it reconstructs the two cross-products separately before adding them. The Python audit performs a dense deterministic $N=8192$ reconstruction with bounded small coefficients and checks its residues against all four ciphertext-modulus NTT lanes, as well as a sparse signed-integer oracle. GitHub Actions run 38 compiled and executed the Rust test suite. Its $N=8192$ tensor/relinearization test uses synthetic evaluation-key pairs satisfying the gadget identity for secret polynomial $s=1$ with zero evaluation-key error; it is an arithmetic phase-identity test, not a realistic noisy key-generation or end-to-end encrypted workload. This path preserves the quotient information needed by BFV multiplication and avoids reducing a tensor component modulo $Q$ too early.
 
 \hypertarget{correctness-argument-for-one-multiplication-and-relinearization}{%
 \section{Correctness argument for one multiplication and relinearization}\label{correctness-argument-for-one-multiplication-and-relinearization}}
 
-The correctness argument follows the canonical-lift convention implemented by the BigInt reference path. Every input ciphertext component is represented coefficientwise in \( [0,Q) \). For two input ciphertexts, write their phase equations in the integer polynomial ring as
+The argument uses the canonical coefficient lifts in \([0,Q)\) used by the BigInt reference path. All polynomial products are negacyclic in \(\mathbb Z[X]/(X^N+1)\), unless a modular congruence is stated. Write \(\|f\|_\infty\) for the largest absolute coefficient and \(\|f\|_1\) for the sum of absolute coefficient values. We use
 \[
- c_0+c_1s=\Delta m_1+e_1+Qk_1,\qquad
- d_0+d_1s=\Delta m_2+e_2+Qk_2,
-\]
-where \(k_1,k_2\) are the quotient polynomials induced by the canonical lifts. The plaintext product is decomposed as \(P=m_1m_2=m_{12}+tH\), with \(m_{12}\) chosen coefficientwise centered modulo \(t\). The tensor components are formed over the integers, without reducing their coefficients modulo \(Q\), and then scaled coefficientwise:
-\[
-\begin{aligned}
- U_0&=c_0d_0,\\
- U_1&=c_0d_1+c_1d_0,\\
- U_2&=c_1d_1,\\
- v_j&=\operatorname{round}(tU_j/Q)\bmod Q.
-\end{aligned}
+\|fg\|_\infty\le\|f\|_\infty\|g\|_1.
 \]
 
-Let \(r=Q-t\Delta\), so \(0\le r<t\). The three separate coefficientwise rounding residuals satisfy \(\|\rho_j\|_\infty\le1/2\), and set \(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the phase product gives the exact congruence
+\subsection{Fresh phase error and canonical-lift quotient}
+
+The caller-sample API uses
 \[
- v_0+v_1s+v_2s^2=\Delta m_{12}+E_{\rm mult}\pmod Q,
+b_{\rm pk}=e_{\rm pk}-a_{\rm pk}s\pmod Q,\qquad
+c_0=b_{\rm pk}u+e_1+\Delta m,\quad c_1=a_{\rm pk}u+e_2\pmod Q.
 \]
-where
-\begin{align*}
- E_{\rm mult}={}&-rH-\frac{\Delta r}{Q}P
- +\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
- +\frac{t}{Q}e_1e_2\\
- &-r(m_1k_2+m_2k_1)
- +t(e_1k_2+e_2k_1)+\rho(s).
-\end{align*}
-The displayed rational terms are interpreted as one identity: their complete sum is an integer polynomial because it equals the difference of integer phase polynomials. In particular, the term \(\Delta rP/Q\) need not be integral by itself. This identity retains plaintext wrap, canonical-lift quotients, input noise, and all three rounding residuals.
-
-For the bounded-support correctness instance, take \(N=8192\), \(t=65537\), \(\|m_i\|_\infty\le M=32768\), ternary secret and encryption randomness, and coefficientwise error support \([-2,2]\). Then each fresh ciphertext phase error obeys \(E=4N+2=32770\). The canonical-lift quotient bound is \(\|k_i\|_\infty\le K=8194\). With \(B=2^{16}\), \(L=14\), and evaluation-key residual support \([-2,2]\), gadget relinearization contributes at most
+Consequently,
 \[
- \|E_{\rm ks}\|_\infty\le L N(B-1)\cdot2
- =15,032,156,160.
+c_0+c_1s\equiv\Delta m+e_{\rm pk}u+e_1+e_2s\pmod Q.
 \]
-
-Using \(H_{\max}=\lceil(NM^2+M)/t\rceil=134,215,681\), \(\|s\|_1\le N\), and \(\|s^2\|_1\le N^2\), the conservative coefficientwise bound implemented in \texttt{verify\_bfv\_bound.py} is
-\[
- \|E_{\rm total}\|_\infty\le299,510,396,960,565,821.
-\]
-For the exact candidate remainder \(r=2539\), the sufficient decoding inequality is
-\[
- tE_{\rm total}+rM
- =19,629,012,885,604,685,408,829<Q/2.
-\]
-This is a deterministic correctness bound conditional on the stated sample supports and lift conventions. It is not a security estimate, sampler audit, or proof of arbitrary multiplicative depth. The complete term-by-term calculation and executable recomputation are in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger value was not reproduced by that audit and is not used here.
-
-This argument covers one multiplication followed by one relinearization only. It does not establish arbitrary multiplicative depth, modulus switching, or bootstrapping. Independent mathematical review remains necessary.
-
-\subsection{Derivation of the support parameters}
-
-The support constants used above follow from the caller-sample arithmetic
-relations. With \(b_{\rm pk}=e_{\rm pk}-a_{\rm pk}s\) and
-\(c_0=b_{\rm pk}u+e_1+\Delta m,\ c_1=a_{\rm pk}u+e_2\), the phase error is
-\(e=e_{\rm pk}u+e_1+e_2s\). Under ternary \(s,u\) and coefficient supports
-\([-2,2]\) for \(e_{\rm pk},e_1,e_2\), the convolution inequality gives
+Assume \(s,u\) are ternary, so \(\|s\|_1,\|u\|_1\le N\), and each coefficient of \(e_{\rm pk},e_1,e_2\) has absolute value at most two. The phase error \(e=e_{\rm pk}u+e_1+e_2s\) then satisfies
 \[
 \|e\|_\infty\le2N+2+2N=4N+2=32770=:E.
 \]
-This is a conditional deterministic support bound: the Rust API accepts
-caller-supplied samples and does not implement or validate a production
-sampler.
+This is a deterministic support bound conditional on the hypotheses. The Rust API accepts caller-supplied samples and does not implement or validate a production sampler.
 
-For canonical \(c_0,c_1\in[0,Q)\), the quotient in
-\(c_0+c_1s=\Delta m+e+Qk\) obeys
+For canonical \(c_0,c_1\in[0,Q)\), write the integer phase equation
 \[
-Q\|k\|_\infty\le(N+1)(Q-1)+\Delta M+E,
+c_0+c_1s=\Delta m+e+Qk.
 \]
-hence
+Since \(\|c_0+c_1s\|_\infty\le(N+1)(Q-1)\), and \(\|m\|_\infty\le M=32768\),
+\[
+Q\|k\|_\infty\le(N+1)(Q-1)+\Delta M+E.
+\]
+Thus
 \[
 \|k\|_\infty\le
 \left\lceil\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rceil
 =8194=:K.
 \]
-The plaintext-wrap bound follows from
-\(P=m_1m_2=m_{12}+tH\),
-\(\|P\|_\infty\le NM^2\), and
-\(\|m_{12}\|_\infty\le M\):
+This quotient bound depends on the canonical-lift convention.
+
+\subsection{Plaintext wrap and multiplication identity}
+
+For two input ciphertexts, write
 \[
-\|H\|_\infty\le
-\left\lceil\frac{NM^2+M}{t}\right\rceil=134215681.
+c_0+c_1s=\Delta m_1+e_1+Qk_1,\qquad
+d_0+d_1s=\Delta m_2+e_2+Qk_2,
+\]
+with \(\|e_i\|_\infty\le E\) and \(\|k_i\|_\infty\le K\). Here \(e_i\) are complete phase-error polynomials. Let
+\[
+P=m_1m_2=m_{12}+tH,
+\]
+where \(m_{12}\) is the coefficientwise centered representative modulo \(t\). Since \(\|P\|_\infty\le NM^2\) and \(\|m_{12}\|_\infty\le M\),
+\[
+\|H\|_\infty\le H_{\max}
+=\left\lceil\frac{NM^2+M}{t}\right\rceil=134215681.
 \]
 
-For clarity, the seven terms used to bound the multiplication expression
-are obtained by setting
-\(P_{\max}=NM^2\), \(C_{\max}=2NME\), and \(F_{\max}=NE^2\).
-The plaintext-wrap and product terms contribute
+The integer tensor components and their scaled values are
 \[
-rH_{\max},\quad
-\left\lceil\frac{\Delta rP_{\max}}Q\right\rceil,\quad
-\left\lceil\frac{t\Delta C_{\max}}Q\right\rceil,\quad
-\left\lceil\frac{tF_{\max}}Q\right\rceil.
+U_0=c_0d_0,\quad U_1=c_0d_1+c_1d_0,\quad U_2=c_1d_1,\qquad
+v_j=\operatorname{round}(tU_j/Q)\pmod Q.
 \]
-The quotient/noise cross terms are bounded using
+Let \(r=Q-t\Delta=2539\). Write the three coefficientwise rounding residuals as \(\rho_j\), with \(\|\rho_j\|_\infty\le1/2\), and set \(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the phase product, using \(t\Delta=Q-r\), and reducing the integer phase identity modulo \(Q\), gives
 \[
-\|m_1k_2+m_2k_1\|_\infty\le2NMK,\qquad
-\|e_1k_2+e_2k_1\|_\infty\le2NEK.
+v_0+v_1s+v_2s^2\equiv\Delta m_{12}+E_{\rm mult}\pmod Q,
 \]
-The three rounding residuals contribute at most
+where
 \[
-\|\rho_0+\rho_1s+\rho_2s^2\|_\infty
-\le\frac{1+\|s\|_1+\|s^2\|_1}{2}
-\le\frac{1+N+N^2}{2}.
+\begin{aligned}
+E_{\rm mult}={}&-rH-\frac{\Delta r}{Q}P
++\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
++\frac{t}{Q}e_1e_2\\
+&-r(m_1k_2+m_2k_1)
++t(e_1k_2+e_2k_1)+\rho(s).
+\end{aligned}
 \]
-For the configured parameters, the seven ceiling values are
-340773614059, 340773611600, 17593259786240, 1,
-11169366322184192, 288322740765655040, and 33558529. Their sum is
-299510381928409661. The Python script verifies these integer calculations;
-the phase expansion and norm inequalities above are the mathematical
-basis for the formulas.
+The rational-looking summands are interpreted together: their complete sum is an integer polynomial because it is the difference of integer phase polynomials. An individual displayed summand need not be integral.
 
-For relinearization, if
-\(b_j+a_js=B^js^2+\epsilon_j\), with
-\(\|\epsilon_j\|_\infty\le2\), and \(d_j\) has coefficients in \([0,B)\),
-then
+For the coefficientwise estimates, define
 \[
-\left\|\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
-\le2LN(B-1)=15032156160.
+P_{\max}=NM^2,\qquad C_{\max}=2NME,\qquad F_{\max}=NE^2.
 \]
-The Rust routine does not validate the evaluation-key equations. Its
-existing large-degree test uses \(s=1\) and zero residual, and therefore
-tests the arithmetic identity rather than a realistic noisy evaluation key.
+Using \(\|s\|_1\le N\), \(\|s^2\|_1\le N^2\), and the negacyclic convolution inequality, the seven contributions are bounded respectively by
+\[
+\begin{aligned}
+&rH_{\max}=340773614059,\\
+&\left\lceil\frac{\Delta rP_{\max}}Q\right\rceil=340773611600,\\
+&\left\lceil\frac{t\Delta C_{\max}}Q\right\rceil=17593259786240,\\
+&\left\lceil\frac{tF_{\max}}Q\right\rceil=1,\\
+&2rNMK=11169366322184192,\\
+&2tNEK=288322740765655040,\\
+&\left\lceil\frac{1+N+N^2}{2}\right\rceil=33558529.
+\end{aligned}
+\]
+The final term bounds \(\rho_0+\rho_1s+\rho_2s^2\). Their sum gives
+\[
+\|E_{\rm mult}\|_\infty\le299510381928409661.
+\]
+The Python script checks the integer ceilings and aggregate. It does not by itself prove the phase expansion or the support assumptions.
 
+\subsection{Gadget relinearization and decoding}
+
+The modeled evaluation-key relation is
+\[
+b_j+a_js=B^js^2+\epsilon_j\pmod Q,\qquad
+0\le j<L,
+\]
+with \(\|\epsilon_j\|_\infty\le2\). The base-\(B\) digits satisfy
+\(c_2=\sum_{j=0}^{L-1}d_jB^j\), with coefficients of each \(d_j\) in
+\([0,B)\). The relinearization residual is \(\sum_jd_j\epsilon_j\). Since
+\(\|d_j\|_1\le N(B-1)\),
+\[
+\|E_{\rm ks}\|_\infty\le2LN(B-1)=15032156160.
+\]
+The Rust routine accepts evaluation-key pairs and does not verify these equations. Its existing large-degree test uses \(s=1\) and zero residual; it tests the arithmetic identity, not a realistic noisy evaluation key.
+
+Combining the bounds,
+\[
+E_{\rm total}=299510381928409661+15032156160
+=299510396960565821.
+\]
+If the final phase is \(\Delta m_{12}+\varepsilon\), then
+\[
+\frac{t(\Delta m_{12}+\varepsilon)}Q
+=m_{12}+\frac{t\varepsilon-rm_{12}}Q.
+\]
+A sufficient coefficientwise condition for nearest-integer decoding is
+\[
+tE_{\rm total}+rM<Q/2.
+\]
+For the configured values,
+\[
+tE_{\rm total}+rM
+=19629012885604685408829<Q/2.
+\]
+This establishes the sufficient inequality conditional on the stated support and lift assumptions. It is a parameter-specific bound for one multiplication followed by one relinearization, not a sampler audit, security estimate, or arbitrary-depth correctness theorem. The complete arithmetic recomputation is in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger bound was not reproduced and is not used here.
+
+Independent mathematical review remains necessary before submission.
+ 
 \hypertarget{evaluation-key-structure-and-security-limitations}{%
 \section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}}
 
@@ -286,7 +301,7 @@ No scalar unstructured-LWE estimator output is reported in this submission. In a
 
 The independent Python validation package checks the recovered ciphertext-modulus lane parameters, auxiliary-prime primality and exact root orders, the signed-CRT uniqueness bound, dense $N=8192$ centered-CRT reconstruction against all four ciphertext-modulus NTT lanes, a sparse signed-integer negacyclic oracle, a toy caller-sample BFV encryption/decryption roundtrip, and the deterministic one-multiplication correctness bound. These are arithmetic and support-bound checks; they do not audit a production sampler or establish security.
 
-GitHub Actions run 17 compiled the reconstructed Rust crate and completed \texttt{cargo fmt}, \texttt{cargo test --release --lib} (10 passed, 0 failed), \texttt{cargo clippy --all-targets --all-features}, and the Criterion benchmark suite. Clippy exited successfully but emitted lint warnings; it was not warning-free. The $N=8192$ Rust tests include a dense CRT differential check on deterministic bounded-coefficient inputs and a tensor/relinearization phase-identity test. The latter uses a synthetic evaluation key with secret polynomial $s=1$ and zero evaluation-key error. It verifies the arithmetic identity, not realistic noisy evaluation-key generation or an end-to-end encrypted BFV workload.
+GitHub Actions run 38 compiled the reconstructed Rust crate and completed \texttt{cargo fmt}, \texttt{cargo test --release --lib} (10 passed, 0 failed), \texttt{cargo clippy --all-targets --all-features}, and the Criterion benchmark suite. Clippy exited successfully but emitted lint warnings; it was not warning-free. The $N=8192$ Rust tests include a dense CRT differential check on deterministic bounded-coefficient inputs and a tensor/relinearization phase-identity test. The latter uses a synthetic evaluation key with secret polynomial $s=1$ and zero evaluation-key error. It verifies the arithmetic identity, not realistic noisy evaluation-key generation or an end-to-end encrypted BFV workload.
 
 The reconstruction is not byte-identical to the unavailable original source archive. Its nine auxiliary primes and roots were newly selected for the reconstruction. The source package therefore documents both provenance and the limits of what was recovered. The toy transcript experiments in the supplementary appendices remain reported finite-instance diagnostics: their complete scripts and raw execution logs are not included in this package. The implementation is an experimental correctness reference, not a validated production library. The mathematical correctness argument and transcript analysis remain subject to independent review.
 
