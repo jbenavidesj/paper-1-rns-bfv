@@ -177,7 +177,7 @@ fn statement_binding_is_verified_before_challenge_is_requested() {
     let (a, b) = sparse_inputs();
     let exact = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
     let pool = generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 3, 512).unwrap();
-    let binding = compute_audit_binding(&a, &b, &exact, test_digest).unwrap();
+    let binding = compute_audit_binding(&a, &b, &exact, &pool, test_digest).unwrap();
 
     let mut requested_randomness = false;
     let mut changed = exact.clone();
