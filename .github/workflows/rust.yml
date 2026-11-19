@@ -30,6 +30,8 @@ jobs:
           out4=$(/tmp/exhaustive_joint_error_toy 4)
           printf '%s\n' "$out4"
           grep -F "exhaustive_max=366 rectangular_bound=576" <<< "$out4"
+      - name: Verify support-conditioned polytope bound
+        run: python scripts/verify_joint_pair_polytope_bound.py
       - name: Install LaTeX toolchain
         run: |
           sudo apt-get update
