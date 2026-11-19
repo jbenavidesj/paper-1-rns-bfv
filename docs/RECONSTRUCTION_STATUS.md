@@ -70,3 +70,8 @@ The new relinearization test validates the implementation's arithmetic for a del
 - Criterion commands completed and printed fresh estimates: AsymRed 4.8426–4.8613 ns; auxiliary-CRT negacyclic multiplication 76.162–76.260 ms; tensor scale-and-round 312.06–317.15 ms; relinearization 2.0397–2.1027 s. Criterion reported missing prior baseline sample files. These are exploratory single-run hosted-runner estimates, not controlled comparative results; host CPU and memory details were not retained.
 
 The PDF's visual presentation is suitable for continued content review, not yet a final submission-ready assessment. In particular, the manuscript itself transparently identifies the toy transcript/MITM results as finite diagnostics whose experiment scripts and raw logs are absent from this release. They remain non-reproducible and must either be supplied with inputs and logs or removed/reframed before external submission. The contribution's journal-level novelty also remains unestablished.
+
+
+## API input-validation contract
+
+The generic BFV relinearization routine requires a positive modulus, equal polynomial lengths, canonical ciphertext components and canonical evaluation-key components in [0,q), a nonempty evaluation key, and enough gadget levels to represent c2. The auxiliary relinearization path additionally requires the configured ciphertext modulus and exactly GADGET_LEVELS key pairs; it applies the same canonical-range checks to c0, c1, c2, and every evaluation-key pair before auxiliary CRT multiplication. These checks validate input structure and arithmetic preconditions only. They do not verify the cryptographic relation between an evaluation-key pair and the secret, nor do they validate how keys or error samples were generated.
