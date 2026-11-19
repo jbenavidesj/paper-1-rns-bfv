@@ -6,7 +6,7 @@
 //! output commitment belong to the calling protocol.
 
 use num_bigint::BigInt;
-use num_traits::Signed;
+use num_traits::{Signed, ToPrimitive};
 
 use crate::{
     ciphertext_modulus, mul_mod_u64, negacyclic_ntt, pow_mod_u64, AUX_Q, N,
