@@ -122,7 +122,7 @@ A deterministic pool manifest should record \(N\), the interval, congruence clas
 
 Only distinct primes count toward \(M\). Pool generation and validation are setup costs and should be benchmarked separately.
 
-The current prototype contains one experimental independent prime/root pair. It demonstrates the modular check and arithmetic tests, but does not instantiate a nontrivial finite-pool probability guarantee. Pool generation and post-commit challenge selection remain unimplemented.
+The current prototype contains a reproducible seed prime/root pair and implements bounded deterministic generation and validation of ordered prime pools, SHA-256 binding of the statement and pool, unbiased rejection sampling backed by the operating-system CSPRNG, and transcript serialization/replay verification. Tests exercise small pools (including a three-prime end-to-end flow); they do not establish availability or validation of a very large pool such as $M=2^{20}$. The implementation is a local reference flow, not a distributed protocol: a deployment must ensure the verifier controls challenge generation and that the producer cannot influence or replace the candidate after commitment.
 
 ## 8. Limitations
 
