@@ -23,17 +23,17 @@ The project investigates an exact integer-lift reference path for selected opera
 
 ## Validation status
 
-GitHub Actions run 17 completed successfully:
+GitHub Actions run 38 completed successfully for the manuscript and correctness-bound update:
 - `cargo fmt --all`: passed.
 - `cargo test --release --lib`: 10 passed, 0 failed.
 - `cargo clippy --all-targets --all-features`: command passed with lint warnings; not warning-free.
 - Criterion benchmarks for the N=8192 arithmetic kernels and scalar AsymRed: completed.
 
-The independent Python audits recorded in the reconstruction package also passed, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
+The independent Python audits recorded in the reconstruction package also passed in run 38, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
 
 ## Preliminary benchmark status
 
-A first Criterion baseline is recorded in `docs/benchmark_results_run17.md`. It comes from a hosted Ubuntu 26.04.1 runner whose CPU model and memory configuration were not retained. These figures are preliminary execution measurements, not a controlled comparison with BEHZ, HPS, or another implementation. They do not establish performance superiority.
+The first Criterion baseline (run 17) is recorded in `docs/benchmark_results_run17.md`; run 38 also completed the benchmark command, but no new benchmark measurements are claimed in this manuscript revision. It comes from a hosted Ubuntu 26.04.1 runner whose CPU model and memory configuration were not retained. These figures are preliminary execution measurements, not a controlled comparison with BEHZ, HPS, or another implementation. They do not establish performance superiority.
 
 ## Important limitations
 
