@@ -1,123 +1,141 @@
 # Independent-prime audit: soundness statement and protocol
 
-## Scope
+## 1. Scope and notation
 
-This note specifies the mathematical claim supported by the current one-prime audit prototype and the conditions required for a randomized audit. It does **not** claim that a prime pool or an adversarially secure challenge service has already been implemented.
+Fix \(N=8192=2^{13}\) and
 
-The statement applies to the canonical-input API at (N=8192), with the configured ciphertext modulus
-
-[
+\[
 Q=421249165630599354127590185589164472945208468246547404789529362433.
-]
+\]
 
-Inputs (a_i,b_i) are canonical integers in ([0,Q)). The exact negacyclic product is
+The input coefficients are canonical representatives \(a_i,b_i\in\{0,\ldots,Q-1\}\). For \(0\le k<N\), define
 
-[
-c_k^* = sum_{i+j=k}a_i b_j -
-        sum_{i+j=k+N}a_i b_j,
-]
+\[
+c_k^\ast =
+\sum_{\substack{0\le i,j<N\\i+j=k}}a_i b_j
+-
+\sum_{\substack{0\le i,j<N\\i+j=k+N}}a_i b_j.
+\]
 
-where each sum contains at most (N) terms. Hence
+The two sums contain \(k+1\) and \(N-1-k\) terms, respectively, hence exactly \(N\) terms in total. Therefore
 
-[
-|c_k^*| le N(Q-1)^2 = B.
-]
+\[
+|c_k^\ast|\le N(Q-1)^2=:B.
+\]
 
-The verifier accepts a candidate (c) only if every coefficient satisfies (|c_k|le B). If (c
-e c^*), at least one coefficient has a nonzero error (d_k=c_k-c_k^*), and
+The verifier requires \(|c_k|\le B\) for every candidate coefficient. These input and candidate bounds are hypotheses of the result.
 
-[
-0<|d_k|le 2B=2N(Q-1)^2.
-]
+## 2. Modular audit
 
-For the configured parameters,
+Let \(r\) be prime, \(r\equiv1\pmod{2N}\), and let \(\psi\in\mathbb F_r\) have order exactly \(2N\). Since \(N=2^{13}\), the checks
 
-[
-log_2(2N(Q-1)^2) approx 449.99999999285154,
-]
+\[
+\psi^N\equiv-1\pmod r,\qquad \psi^{2N}\equiv1\pmod r
+\]
 
-so (2N(Q-1)^2 < 2^{450}).
+imply exact order \(2N\): the order divides \(2^{14}\) but does not divide \(2^{13}\).
 
-## Lemma: at most seven eligible primes can divide a nonzero error
+The negacyclic NTT computes multiplication in \(\mathbb F_r[X]/(X^N+1)\). Thus the inverse transform of the pointwise product equals the exact negacyclic product reduced modulo \(r\). The audit accepts exactly when
 
-Let every eligible audit prime be a distinct prime (rge 2^{63}). If (m) distinct eligible primes divide a nonzero integer (d), their product divides (|d|), and therefore
+\[
+c_k\equiv c_k^\ast\pmod r\quad\text{for every }k.
+\]
 
-[
-2^{63m}le prod_{j=1}^{m}r_jle |d|<2^{450}.
-]
+Primality is essential to the field argument; checking the root order alone does not establish primality.
 
-For (m=8), the left side is (2^{504}), a contradiction. Thus (mle 7).
+## 3. Error bound
 
-The same argument applies to any nonzero coefficient error (d_k) under the bound above. A modular audit can falsely accept an incorrect candidate only if the selected prime divides every coefficient error; in particular it must divide one fixed nonzero error coefficient. Therefore no more than seven primes in a pool of distinct eligible primes can cause false acceptance for a fixed incorrect candidate.
+If \(c\ne c^\ast\), there is an index \(k_0\) with nonzero integer error \(d_{k_0}=c_{k_0}-c_{k_0}^\ast\). Since both candidate and exact coefficients have absolute value at most \(B\),
 
-## Theorem: finite-pool false-acceptance bound
+\[
+0<|d_{k_0}|\le2B=2N(Q-1)^2.
+\]
 
-Let (mathcal P) be a fixed, public pool of (M) distinct primes satisfying all of the following:
+For the configured parameters, exact integer arithmetic gives
 
-1. (2^{63}le r<2^{64});
-2. (requiv 1pmod{2N});
-3. (r
-otin	exttt{AUX_Q});
-4. (r) is prime and is paired with a publicly validated (psi) of exact order (2N) modulo (r).
+\[
+2N(Q-1)^2<2^{450}.
+\]
 
-Fix the input polynomials and the complete candidate coefficient vector before choosing the audit prime. Select one member of (mathcal P) uniformly, independently of that fixed candidate. The modular NTT audit has
+## 4. Lemma: at most seven eligible primes divide a nonzero error
 
-[
-Pr[	ext{false accept}]le min(1,7/M).
-]
+**Lemma.** If \(d\ne0\) and \(|d|<2^{450}\), at most seven distinct primes \(r\ge2^{63}\) divide \(d\).
 
-This is a worst-case information-theoretic bound for one challenge and one fixed candidate under the stated coefficient bounds. It is not a cryptographic security claim about the BFV scheme.
+**Proof.** If \(m\) distinct such primes divide \(d\), their product divides \(|d|\), so
 
-For example, a pool of (M=2^{20}) distinct primes would give
+\[
+2^{63m}\le\prod_{j=1}^{m}r_j\le|d|<2^{450}.
+\]
 
-[
-7/2^{20}approx 6.67572	imes10^{-6},
-]
+For \(m\ge8\), \(2^{63m}\ge2^{504}>2^{450}\), a contradiction. Hence \(m\le7\). \(\square\)
 
-approximately one false acceptance in 149,797 independent challenges in the worst case. This is a target/example pool size, **not a claim that such a pool has already been generated or checked into the repository**.
+Apply this lemma to the fixed nonzero coefficient error \(d_{k_0}\).
 
-## Required challenge protocol
+## 5. Theorem: finite-pool false-acceptance bound
 
-A sound one-challenge execution must follow this order:
+**Theorem.** Let \(\mathcal P\) be a fixed pool of \(M\ge1\) distinct primes. Each \(r\in\mathcal P\) satisfies \(2^{63}\le r<2^{64}\), \(r\equiv1\pmod{2N}\), is prime, is not in the producer's auxiliary-prime set AUX_Q, and is paired with a root \(\psi_r\) of exact order \(2N\) modulo \(r\).
 
-1. Validate the canonical input vectors and compute or receive the candidate vector.
-2. Enforce the candidate coefficient bound (|c_k|le B).
-3. Bind the exact ordered candidate vector, inputs, and parameter-set identifier to a commitment (for example, a collision-resistant digest of a canonical serialization).
-4. Only after that commitment is fixed, obtain an unbiased challenge independent of the candidate.
-5. Map the challenge uniformly to one of the (M) pool entries. Use rejection sampling or another method without modulo bias.
-6. Run the audit using that prime and its associated exact-order root. Record the commitment, pool-manifest digest, challenge transcript, selected pool index, and audit result.
+Fix canonical inputs and a complete candidate satisfying \(|c_k|\le B\), before sampling. Select \(r\) uniformly from \(\mathcal P\), independently of those fixed values, and run the modular audit. If the candidate is incorrect, then
 
-The candidate may be public before challenge generation; secrecy is not required for this bound. What matters is that it cannot be changed after the challenge is known. The challenge source must not be controlled or predictable by the party choosing the candidate. Aborts, retries, or multiple candidate submissions must be accounted for: for at most (K) fixed-candidate attempts, a simple union bound is (7K/M), capped at 1. Allowing a prover to see the challenge and then replace the candidate invalidates the argument.
+\[
+\Pr[\text{false acceptance}]\le\min(1,7/M).
+\]
 
-A published deterministic seed is useful for reproducibility, but it is not by itself an adversarially unpredictable challenge. A security-oriented deployment needs an agreed post-commit randomness source and an explicit abort/retry policy.
+**Proof.** Choose \(k_0\) with \(d_{k_0}\ne0\). Acceptance implies \(r\mid d_{k_0}\). By the lemma, at most seven pool primes divide this error. Uniform selection among \(M\) distinct primes gives probability at most \(7/M\), and probability is at most one. \(\square\)
 
-## Pool construction and reproducibility
+This is a worst-case information-theoretic bound for one uniform challenge and one candidate fixed independently of it. It is not a claim about BFV semantic security, key generation, or general verifiable FHE.
 
-A pool manifest must be generated deterministically from a fully specified procedure and checked independently before use. At minimum it must record:
+For a hypothetical pool of \(M=2^{20}\),
 
-- the parameter (N), interval, congruence class, and exclusion set;
-- the starting candidate and deterministic scan order (or a precisely specified sampling procedure);
-- the primality test and its full-u64 deterministic bases;
-- the root-generation procedure and exact-order checks;
-- the exact ordered list of ((r,psi)) pairs, pool size (M), and a cryptographic digest of the canonical manifest.
+\[
+7/2^{20}=6.67572021484375\times10^{-6}\approx1/149796.57.
+\]
 
-The pool must contain distinct primes; repeated entries must not be counted toward (M). Pool generation and validation are setup costs and should be benchmarked separately from the per-audit operation. The current implementation contains only one experimental ((r,psi)) pair. It therefore demonstrates the independent modular check and its arithmetic tests, but **does not yet instantiate the randomized theorem**.
+This is an illustrative target, not a claim that such a pool exists in the repository.
 
-## Limitations and interpretation
+## 6. Protocol conditions
 
-- The theorem concerns detection of an incorrect exact integer negacyclic product under canonical-input and candidate bounds. It does not establish BFV semantic security, proof of correct key generation, or general verifiable FHE.
-- The fixed-prime prototype has no nontrivial probability guarantee: a fixed prime may divide a nonzero error.
-- The (7/M) result is conditional on uniform post-commit selection from a fixed pool of distinct eligible primes.
-- It does not protect against challenge grinding, biased selection, candidate replacement, or unbounded retries.
-- The benchmark currently measures validation of the fixed prime/root on every call as well as residue conversion, NTT operations, and comparison. It is an experimental hosted-runner result, not a controlled performance comparison.
-- The bound is specific to canonical inputs in ([0,Q)). The signed-input auxiliary-CRT path has a different conservative coefficient bound and must not inherit this theorem without a separate derivation.
+To realize the theorem, a protocol must:
 
-## Reproduction
+1. validate input and candidate dimensions and canonical input ranges;
+2. enforce \(|c_k|\le B\);
+3. bind the exact ordered inputs, candidate, and parameter identifier to a binding commitment;
+4. obtain the challenge only after that commitment is fixed;
+5. select uniformly from the fixed pool using rejection sampling or another unbiased mapping;
+6. record the commitment, pool-manifest digest, challenge transcript, selected index, and audit result.
 
-The current arithmetic constants and verifier are in `src/audit.rs`. The theorem's numeric exponent can be independently checked using arbitrary-precision integer arithmetic:
+The commitment need not hide the candidate; it must prevent replacement after the challenge. If a digest is used, the protocol relies on its binding property. The arithmetic theorem assumes the candidate is fixed.
 
-[
-2N(Q-1)^2 < 2^{450} < 2^{8cdot63}.
-]
+The challenge must be independent of, and not manipulable by, the candidate-producing party. A public deterministic seed aids reproducibility but does not alone provide an unpredictable post-commit challenge.
 
-The pool-generation and post-commit challenge protocol remain follow-up implementation work; do not describe them as implemented until the manifest and validation tests exist.
+For at most \(K\) attempts, provided each attempt fixes its candidate before a fresh independent uniform challenge, the union bound is
+
+\[
+\Pr[\text{any false acceptance}]\le\min(1,7K/M).
+\]
+
+This does not cover challenge grinding, biased selection, candidate replacement after challenge disclosure, or unbounded retries. Abort and retry policy must be specified.
+
+## 7. Pool construction and reproducibility
+
+A deterministic pool manifest should record \(N\), the interval, congruence class and exclusions; the starting candidate and scan order; the primality test and deterministic full-\(u64\) bases; root-generation and exact-order checks; the ordered \((r,\psi_r)\) list; \(M\); and a digest of a canonical manifest serialization.
+
+Only distinct primes count toward \(M\). Pool generation and validation are setup costs and should be benchmarked separately.
+
+The current prototype contains one experimental independent prime/root pair. It demonstrates the modular check and arithmetic tests, but does not instantiate a nontrivial finite-pool probability guarantee. Pool generation and post-commit challenge selection remain unimplemented.
+
+## 8. Limitations
+
+- The theorem concerns incorrect exact integer negacyclic products under the stated canonical-input and candidate bounds.
+- It does not establish BFV semantic security, key-generation correctness, or general verifiable-FHE security.
+- A single fixed prime has no nontrivial probability guarantee; it may divide a nonzero error.
+- The \(7/M\) bound requires uniform post-commit selection from a fixed pool of \(M\) distinct eligible primes.
+- The theorem does not cover challenge grinding, biased selection, candidate replacement, or unbounded retries.
+- The current benchmark includes prime/root validation, residue conversion, NTT operations, and comparison; it is an experimental hosted-runner measurement, not a controlled performance comparison.
+- The signed-input auxiliary-CRT path has a different conservative coefficient bound and requires a separate derivation.
+
+## 9. Reproduction checklist
+
+Independently verify: (1) the exact integer inequality \(2N(Q-1)^2<2^{450}\); (2) primality and exact root order for every pool entry; (3) distinctness and exclusion of AUX_Q; (4) modular NTT results against an exact integer oracle; (5) rejection of corrupted candidates; and, once implemented, (6) unbiased challenge mapping and post-commit ordering.
+
+Until a pool manifest, its independent validation, and the post-commit challenge mechanism exist, describe the theorem as conditional and the implementation as a one-prime audit prototype.
