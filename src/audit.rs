@@ -220,6 +220,57 @@ pub struct SampledAuditResult {
     pub accepted: bool,
 }
 
+/// Compact, serializable record of one completed audit.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AuditTranscript {
+    pub version: u32,
+    pub statement_binding: AuditBinding,
+    pub pool_size: u64,
+    pub selected_index: u64,
+    pub selected_prime: u64,
+    pub selected_root: u64,
+    pub accepted: bool,
+}
+
+impl AuditTranscript {
+    /// Construct a transcript record from the bound statement and audit result.
+    pub fn from_result(
+        binding: AuditBinding,
+        pool_size: usize,
+        result: SampledAuditResult,
+    ) -> Result<Self, String> {
+        let pool_size = u64::try_from(pool_size)
+            .map_err(|_| "audit pool size does not fit in u64")?;
+        let selected_index = u64::try_from(result.prime_index)
+            .map_err(|_| "selected audit index does not fit in u64")?;
+        if pool_size == 0 || selected_index >= pool_size {
+            return Err("transcript contains an invalid selected pool index".into());
+        }
+        Ok(Self {
+            version: 1,
+            statement_binding: binding,
+            pool_size,
+            selected_index,
+            selected_prime: result.prime.modulus,
+            selected_root: result.prime.psi,
+            accepted: result.accepted,
+        })
+    }
+
+    /// Canonical binary encoding suitable for storage or external signing.
+    pub fn to_bytes(self) -> Vec<u8> {
+        let mut out = b"RNS-BFV-AUDIT-TRANSCRIPT-v1".to_vec();
+        out.extend_from_slice(&self.version.to_be_bytes());
+        out.extend_from_slice(&self.statement_binding.0);
+        out.extend_from_slice(&self.pool_size.to_be_bytes());
+        out.extend_from_slice(&self.selected_index.to_be_bytes());
+        out.extend_from_slice(&self.selected_prime.to_be_bytes());
+        out.extend_from_slice(&self.selected_root.to_be_bytes());
+        out.push(u8::from(self.accepted));
+        out
+    }
+}
+
 /// Find a deterministic exact-order root for an eligible prime.
 ///
 /// Searching successive bases makes the output reproducible. This is a
