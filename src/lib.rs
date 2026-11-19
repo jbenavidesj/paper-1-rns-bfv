@@ -214,7 +214,12 @@ pub fn bfv_relinearize(
 ) -> Result<(Vec<BigInt>,Vec<BigInt>), String> {
     check_positive_modulus(q)?;
     check_poly_len(&[c0,c1,c2,secret])?;
+    check_canonical_coefficients(&[c0,c1,c2], q)?;
     if eval_key.is_empty() { return Err("evaluation key must not be empty".into()); }
+    for (b, a) in eval_key {
+        check_poly_len(&[b, a, secret])?;
+        check_canonical_coefficients(&[b, a], q)?;
+    }
     let mut out0: Vec<BigInt> = c0.iter().map(|x| mod_q(x.clone(),q)).collect();
     let mut out1: Vec<BigInt> = c1.iter().map(|x| mod_q(x.clone(),q)).collect();
     let mut digits = vec![BigInt::zero(); c2.len()];
@@ -322,6 +327,24 @@ mod tests {
         assert!(bfv_tensor_scale_round(&bad_negative, &good, &good, &good, &q, 7).is_err());
         assert!(bfv_tensor_scale_round(&bad_upper, &good, &good, &good, &q, 7).is_err());
         assert!(bfv_tensor_scale_round(&good, &good, &good, &good, &zero, 7).is_err());
+    }
+
+    #[test]
+    fn relinearization_rejects_noncanonical_components_and_bad_levels() {
+        let q = BigInt::from(101u32);
+        let good = vec![BigInt::from(1), BigInt::from(2)];
+        let negative = vec![BigInt::from(-1), BigInt::from(2)];
+        let upper = vec![BigInt::from(101), BigInt::from(2)];
+        let secret = good.clone();
+        let key = vec![(good.clone(), good.clone())];
+
+        assert!(bfv_relinearize(&good, &good, &good, &key, &secret, &q).is_ok());
+        assert!(bfv_relinearize(&good, &good, &negative, &key, &secret, &q).is_err());
+        assert!(bfv_relinearize(&good, &good, &upper, &key, &secret, &q).is_err());
+        let bad_key = vec![(negative.clone(), good.clone())];
+        assert!(bfv_relinearize(&good, &good, &good, &bad_key, &secret, &q).is_err());
+        let short_key: Vec<(Vec<BigInt>,Vec<BigInt>)> = vec![];
+        assert!(bfv_relinearize(&good, &good, &good, &short_key, &secret, &q).is_err());
     }
 
     #[test]
@@ -609,8 +632,10 @@ pub fn bfv_relinearize_auxiliary(
     if eval_key.len() != GADGET_LEVELS {
         return Err(format!("expected exactly {GADGET_LEVELS} evaluation-key levels"));
     }
-    if c2.iter().any(|x| x.is_negative() || x >= q) {
-        return Err("c2 coefficients must be canonical in [0,Q)".into());
+    check_canonical_coefficients(&[c0, c1, c2], q)?;
+    for (b, a) in eval_key {
+        check_poly_len(&[b, a, c2])?;
+        check_canonical_coefficients(&[b, a], q)?;
     }
     let mut out0: Vec<BigInt> = c0.iter().map(|x| mod_q(x.clone(), q)).collect();
     let mut out1: Vec<BigInt> = c1.iter().map(|x| mod_q(x.clone(), q)).collect();
