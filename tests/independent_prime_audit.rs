@@ -153,26 +153,9 @@ fn independent_prime_audit_rejects_invalid_parameters_and_bounds() {
 #[test]
 fn statement_binding_is_verified_before_challenge_is_requested() {
     use lattice_fhe_ppml::audit::{
-        audit_negacyclic_product_with_binding, sha256_audit_binding,
+        audit_negacyclic_product_with_sha256_binding, sha256_audit_binding,
         generate_audit_prime_pool,
     };
-
-    // Test-only deterministic digest; this is NOT cryptographic and is not
-    // suitable for protocol deployment.
-    fn test_digest(bytes: &[u8]) -> [u8; 32] {
-        let mut out = [0u8; 32];
-        let mut state = 0xcbf29ce484222325u64;
-        for (i, byte) in bytes.iter().enumerate() {
-            state ^= u64::from(*byte);
-            state = state.wrapping_mul(0x100000001b3);
-            let lane = i % 4;
-            let chunk = state.to_be_bytes();
-            for j in 0..8 {
-                out[lane * 8 + j] = out[lane * 8 + j].wrapping_add(chunk[j]);
-            }
-        }
-        out
-    }
 
     let (a, b) = sparse_inputs();
     let exact = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
@@ -182,16 +165,16 @@ fn statement_binding_is_verified_before_challenge_is_requested() {
     let mut requested_randomness = false;
     let mut changed = exact.clone();
     changed[0] += 1;
-    let mismatch = audit_negacyclic_product_with_binding(
-        &a, &b, &changed, binding, &pool, |bytes| test_digest(bytes),
+    let mismatch = audit_negacyclic_product_with_sha256_binding(
+        &a, &b, &changed, binding, &pool,
         || { requested_randomness = true; 4u64 },
     );
     assert!(mismatch.is_err());
     assert!(!requested_randomness, "challenge source must not be called on binding mismatch");
 
     let mut words = [4u64].into_iter();
-    let accepted = audit_negacyclic_product_with_binding(
-        &a, &b, &exact, binding, &pool, |bytes| test_digest(bytes),
+    let accepted = audit_negacyclic_product_with_sha256_binding(
+        &a, &b, &exact, binding, &pool,
         || words.next().unwrap(),
     ).unwrap();
     assert_eq!(accepted.prime_index, 1);
