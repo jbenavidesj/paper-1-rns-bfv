@@ -304,6 +304,13 @@ If the final phase is \(\Delta m_{12}+\varepsilon\), then
 \frac{t(\Delta m_{12}+\varepsilon)}Q
 =m_{12}+\frac{t\varepsilon-rm_{12}}Q.
 \]
+The decryption routine first represents the phase by its canonical
+residue modulo $Q$. This does not change the decoded plaintext: replacing
+an integer phase representative $z$ by $z-kQ$ changes
+$t z/Q$ by the integer $kt$, which vanishes after reduction modulo $t$.
+Thus the same nearest-integer argument applies to the canonical phase
+used by the implementation, including when the centered lift of the
+phase is negative.
 A sufficient coefficientwise condition for nearest-integer decoding is
 \[
 tE_{\rm total}+rM<Q/2.
