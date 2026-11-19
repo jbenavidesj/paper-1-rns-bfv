@@ -23,17 +23,18 @@ The project investigates an exact integer-lift reference path for selected opera
 
 ## Validation status
 
-GitHub Actions run 50 completed successfully for the current Rust test and correctness-bound update:
+GitHub Actions [run 64](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44436174308) completed successfully for commit `05efc0f71b4d6c87cc4136a4dd893e1da0935603`:
 - `cargo fmt --all`: passed.
-- `cargo test --release --lib`: 10 passed, 0 failed.
+- `cargo test --release --lib`: 11 passed, 0 failed.
 - `cargo clippy --all-targets --all-features`: command passed with lint warnings; not warning-free.
-- Criterion benchmark commands for the N=8192 arithmetic kernels and scalar AsymRed: completed; fresh estimates were printed, but prior Criterion baseline samples were unavailable.
+- IEEEtran LaTeX compilation: passed; the PDF and `.log` were uploaded as the `paper1-ieeetran-build` workflow artifact.
+- Criterion benchmark commands for the N=8192 arithmetic kernels and scalar AsymRed: completed and printed fresh estimates. Prior Criterion baseline sample files were unavailable, so these are exploratory rather than comparative.
 
-The independent Python audits recorded in the reconstruction package passed in run 50, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
+The independent Python audits also passed in run 64, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
 
 ## Preliminary benchmark status
 
-Run 50 printed fresh Criterion estimates, but its logs report that prior baseline sample files were unavailable. These single-session estimates are exploratory, not a controlled comparison. The hosted runner's CPU model and memory configuration were not retained. The earlier run-17 record remains in `docs/benchmark_results_run17.md`; neither set of measurements establishes performance superiority over BEHZ, HPS, or another implementation.
+Run 64 printed fresh Criterion estimates (AsymRed 4.8426–4.8613 ns; auxiliary-CRT negacyclic multiplication 76.162–76.260 ms; tensor scale-and-round 312.06–317.15 ms; relinearization 2.0397–2.1027 s). Its logs report that prior baseline sample files were unavailable. These single-session hosted-runner estimates are exploratory, not a controlled comparison; the runner's CPU model and memory configuration were not retained. Neither these estimates nor the earlier run-17 record establishes performance superiority over BEHZ, HPS, or another implementation.
 
 ## Important limitations
 
@@ -57,7 +58,7 @@ cargo clippy --all-targets --all-features
 cargo bench --bench bfv_n8192 --bench asymred
 ```
 
-The recorded successful CI run is linked in `docs/benchmark_results_run17.md`.
+The current successful CI run is [run 64](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44436174308); historical run-17 measurements remain documented in `docs/benchmark_results_run17.md`.
 
 ## Intended use
 
