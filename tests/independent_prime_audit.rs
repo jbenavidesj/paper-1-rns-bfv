@@ -66,8 +66,10 @@ fn independent_prime_audit_rejects_invalid_parameters_and_bounds() {
         invalid_root,
     ).is_err());
 
+    let q_minus_one = ciphertext_modulus() - BigInt::from(1u8);
+    let coefficient_bound = BigInt::from(N) * &q_minus_one * &q_minus_one;
     let mut out_of_bound = exact;
-    out_of_bound[0] = ciphertext_modulus();
+    out_of_bound[0] = coefficient_bound + BigInt::from(1u8);
     assert!(audit_negacyclic_product_mod_prime(
         &a, &b, &out_of_bound, AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL,
     ).is_err());
