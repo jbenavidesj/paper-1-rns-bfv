@@ -143,8 +143,11 @@ The argument uses the canonical coefficient lifts in \([0,Q)\) used by the BigIn
 
 The caller-sample API uses
 \[
-b_{\rm pk}=e_{\rm pk}-a_{\rm pk}s\pmod Q,\qquad
-c_0=b_{\rm pk}u+e_1+\Delta m,\quad c_1=a_{\rm pk}u+e_2\pmod Q.
+\begin{aligned}
+b_{\rm pk}&=e_{\rm pk}-a_{\rm pk}s\pmod Q,\\
+c_0&=b_{\rm pk}u+e_1+\Delta m,\\
+c_1&=a_{\rm pk}u+e_2\pmod Q.
+\end{aligned}
 \]
 Consequently,
 \[
@@ -191,8 +194,11 @@ where \(m_{12}\) is the coefficientwise centered representative modulo \(t\). Si
 
 The integer tensor components and their scaled values are
 \[
-U_0=c_0d_0,\quad U_1=c_0d_1+c_1d_0,\quad U_2=c_1d_1,\qquad
+\begin{aligned}
+U_0&=c_0d_0,\qquad U_1=c_0d_1+c_1d_0,\\
+U_2&=c_1d_1,\qquad
 v_j=\operatorname{round}(tU_j/Q)\pmod Q.
+\end{aligned}
 \]
 Let \(r=Q-t\Delta=2539\). Define the coefficientwise rounding residual polynomials by
 \[
@@ -206,12 +212,11 @@ and using \(t\Delta=Q-r\) gives
 \[
 \begin{aligned}
 \frac{t}{Q}(c_0+c_1s)(d_0+d_1s)
-={}&\frac{t\Delta^2}{Q}P
-+\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
+={}&\frac{t\Delta^2}{Q}P\\
+&+\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
 +\frac{t}{Q}e_1e_2\\
-&+t\Delta(m_1k_2+m_2k_1)
-+t(e_1k_2+e_2k_1)
-+tQk_1k_2.
+&+t\Delta(m_1k_2+m_2k_1)\\
+&+t(e_1k_2+e_2k_1)+tQk_1k_2.
 \end{aligned}
 \]
 The last term is divisible by \(Q\). Since \(P=m_{12}+tH\) and
@@ -299,8 +304,11 @@ a sampler distribution, or a realistic end-to-end noisy ciphertext workload.
 
 Combining the bounds,
 \[
-E_{\rm total}=299510381928409661+15032156160
-=299510396960565821.
+\begin{aligned}
+E_{\rm total}
+&=299510381928409661+15032156160\\
+&=299510396960565821.
+\end{aligned}
 \]
 If the final phase is \(\Delta m_{12}+\varepsilon\), then
 \[
