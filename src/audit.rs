@@ -63,6 +63,17 @@ pub struct AuditPrime {
     pub psi: u64,
 }
 
+/// Result of an audit using a prime sampled from a supplied pool.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SampledAuditResult {
+    /// Position selected in the caller-supplied, canonically ordered pool.
+    pub prime_index: usize,
+    /// Prime and root actually used by the modular audit.
+    pub prime: AuditPrime,
+    /// Whether every candidate coefficient matched the product modulo prime.
+    pub accepted: bool,
+}
+
 /// Find a deterministic exact-order root for an eligible prime.
 ///
 /// Searching successive bases makes the output reproducible. This is a
@@ -256,4 +267,33 @@ pub fn audit_negacyclic_product_mod_prime(
         }
     }
     Ok(true)
+}
+
+/// Select one audit prime and check the supplied candidate with that lane.
+///
+/// The pool is validated before the caller's random-word source is invoked.
+/// The caller must ensure the candidate is irrevocably fixed (for example,
+/// by a binding commitment) before supplying verifier-controlled randomness.
+/// This wrapper enforces selection and checking order, but does not implement
+/// commitments, randomness generation, or a network protocol.
+pub fn audit_negacyclic_product_with_sampled_prime<F>(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+    pool: &[AuditPrime],
+    next_u64: F,
+) -> Result<SampledAuditResult, String>
+where
+    F: FnMut() -> u64,
+{
+    validate_audit_prime_pool(pool)?;
+    let prime_index = sample_audit_prime_index(pool.len(), next_u64)?;
+    let prime = pool[prime_index];
+    let accepted =
+        audit_negacyclic_product_mod_prime(a, b, candidate, prime.modulus, prime.psi)?;
+    Ok(SampledAuditResult {
+        prime_index,
+        prime,
+        accepted,
+    })
 }
