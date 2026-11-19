@@ -68,3 +68,14 @@ A second, more general bound is recorded in `docs/joint_pair_polytope_bound.md` 
 For the paper parameters, the relative reductions against the separate-product rectangular coefficient bound are 24.1801% at (h=2), 0.0176221% at (h=5461), and 0.0117488% at the universal support bound (h=N=8192). The dense-support improvement is very small. The (h=2) and (h=5461) rows are conditional illustrations, not established properties of the implementation's sampler. The method relaxes the congruence and cross-coefficient consistency; it bounds only the cross-ciphertext multiplication-noise component and does not replace the full correctness bound.
 
 The new script performs exact integer vertex evaluations and checks the toy exhaustive maxima against the resulting coefficient bounds. GitHub Actions run 98 passed the exhaustive C++ experiment. Run 104 (commit `06a411c`) includes the new polytope script; its final result was not yet available when this note was updated. These results are a mathematically checkable refinement candidate, not a novelty determination.
+
+
+## Congruence-aware scalar relaxation for self-multiplication
+
+The supplementary script `scripts/verify_joint_pair_bound.py` computes an exact integer maximum over the necessary one-coefficient domain
+\[
+\mathcal D_h=\{(m,e,w): |m|\le M,\ |e|\le E,\ w=e+Qk,\ -h(Q-1)-\Delta m\le w\le(h+1)(Q-1)-\Delta m\}.
+\]
+It applies to the directed summand in the **self-multiplication** expression for (T), not the general two-input term. The optimizer enumerates every integer (m_y), all breakpoints at which the extremal admissible quotient changes as (e_y) varies, the endpoints (e_x=\pm E,m_x=\pm M), and both admissible quotient endpoints. The resulting scalar maximum is exact for this relaxed one-coefficient domain; summing it over (N) terms gives a safe but coefficient-decoupled bound.
+
+For the current parameters, reductions versus the rectangular directed-term bound are 12.5584% at (h=2), 0.00915237% at (h=5461), and 0.00610195% at (h=8192). This script is supplementary and is not yet part of CI. It does not enforce cross-coefficient negacyclic consistency, sampler behavior, or the complete multiplication/relinearization error. It is not a paper-level novelty claim. The more general continuous-polytope bound above is the current candidate for the two-input cross term.
