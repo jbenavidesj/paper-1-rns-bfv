@@ -18,6 +18,13 @@ jobs:
           python docs/audit_reconstructed_api.py
           python scripts/verify_auxiliary_crt.py
           python scripts/verify_bfv_bound.py
+      - name: Install LaTeX toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y latexmk texlive-latex-extra texlive-publishers
+      - name: Compile IEEEtran manuscript
+        run: |
+          latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error paper/Paper1_IEEEtran_revised.tex
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
