@@ -54,6 +54,19 @@ fn deterministic_pool_generation_enforces_search_limits_and_start() {
 }
 
 #[test]
+fn challenge_index_sampling_uses_unbiased_rejection_and_handles_edges() {
+    use lattice_fhe_ppml::audit::sample_audit_prime_index;
+
+    // For a pool of length three, 2^64 mod 3 = 1: reject zero, then map four to one.
+    let mut words = [0u64, 4u64].into_iter();
+    assert_eq!(sample_audit_prime_index(3, || words.next().unwrap()).unwrap(), 1);
+
+    // A singleton pool always selects its only entry.
+    assert_eq!(sample_audit_prime_index(1, || u64::MAX).unwrap(), 0);
+    assert!(sample_audit_prime_index(0, || 0).is_err());
+}
+
+#[test]
 fn experimental_audit_prime_and_root_are_valid_and_independent() {
     validate_audit_prime(AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL).unwrap();
 }
