@@ -101,11 +101,13 @@ fn check_poly_len(polys: &[&[BigInt]]) -> Result<usize, String> {
 }
 
 pub fn poly_add_mod(a: &[BigInt], b: &[BigInt], q: &BigInt) -> Result<Vec<BigInt>, String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[a, b])?;
     Ok(a.iter().zip(b).map(|(x,y)| mod_q(x+y, q)).collect())
 }
 
 pub fn poly_sub_mod(a: &[BigInt], b: &[BigInt], q: &BigInt) -> Result<Vec<BigInt>, String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[a, b])?;
     Ok(a.iter().zip(b).map(|(x,y)| mod_q(x-y, q)).collect())
 }
@@ -124,6 +126,7 @@ pub fn poly_negacyclic_mul_integer(a: &[BigInt], b: &[BigInt]) -> Result<Vec<Big
 }
 
 pub fn poly_negacyclic_mul_mod(a: &[BigInt], b: &[BigInt], q: &BigInt) -> Result<Vec<BigInt>, String> {
+    check_positive_modulus(q)?;
     Ok(poly_negacyclic_mul_integer(a,b)?.into_iter().map(|x| mod_q(x,q)).collect())
 }
 
@@ -301,6 +304,26 @@ pub fn negacyclic_ntt(a: &mut [u64], q: u64, psi: u64, inverse: bool) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rejects_invalid_moduli_and_noncanonical_tensor_inputs() {
+        let zero = BigInt::zero();
+        let negative = BigInt::from(-7);
+        let q = BigInt::from(101);
+        let a = vec![BigInt::from(1), BigInt::from(2)];
+        let b = vec![BigInt::from(3), BigInt::from(4)];
+        assert!(poly_add_mod(&a, &b, &zero).is_err());
+        assert!(poly_sub_mod(&a, &b, &negative).is_err());
+        assert!(poly_negacyclic_mul_mod(&a, &b, &zero).is_err());
+
+        let good = vec![BigInt::from(0), BigInt::from(100)];
+        let bad_negative = vec![BigInt::from(-1), BigInt::from(2)];
+        let bad_upper = vec![BigInt::from(101), BigInt::from(2)];
+        assert!(bfv_tensor_scale_round(&good, &good, &good, &good, &q, 7).is_ok());
+        assert!(bfv_tensor_scale_round(&bad_negative, &good, &good, &good, &q, 7).is_err());
+        assert!(bfv_tensor_scale_round(&bad_upper, &good, &good, &good, &q, 7).is_err());
+        assert!(bfv_tensor_scale_round(&good, &good, &good, &good, &zero, 7).is_err());
+    }
+
     #[test]
     fn negacyclic_integer_product_sign() {
         let a=vec![1.into(),2.into(),3.into(),4.into()];
