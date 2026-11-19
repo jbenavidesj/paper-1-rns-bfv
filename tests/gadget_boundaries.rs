@@ -1,5 +1,5 @@
 use num_bigint::BigInt;
-use paper_1_rns_bfv::{bfv_relinearize, GADGET_BASE};
+use lattice_fhe_ppml::{bfv_relinearize, GADGET_BASE};
 
 fn zero_poly() -> Vec<BigInt> {
     vec![BigInt::from(0u8)]
@@ -65,7 +65,7 @@ fn two_levels_accept_base_squared_minus_one_and_reject_base_squared() {
 
 #[test]
 fn configured_modulus_maximum_fits_in_fourteen_gadget_levels() {
-    use paper_1_rns_bfv::{bfv_relinearize, ciphertext_modulus, GADGET_LEVELS};
+    use lattice_fhe_ppml::{bfv_relinearize, ciphertext_modulus, GADGET_LEVELS};
 
     let q = ciphertext_modulus();
     let base = BigInt::from(GADGET_BASE);
