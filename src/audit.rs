@@ -7,6 +7,7 @@
 
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
+use sha2::{Digest, Sha256};
 
 use crate::{
     ciphertext_modulus, mul_mod_u64, negacyclic_ntt, pow_mod_u64, AUX_Q, N,
@@ -108,6 +109,21 @@ pub fn audit_statement_bytes(
         }
     }
     Ok(transcript)
+}
+
+/// Compute the protocol's domain-separated SHA-256 statement commitment.
+pub fn sha256_audit_binding(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+    pool: &[AuditPrime],
+) -> Result<AuditBinding, String> {
+    compute_audit_binding(a, b, candidate, pool, |bytes| {
+        let digest = Sha256::digest(bytes);
+        let mut out = [0u8; 32];
+        out.copy_from_slice(&digest);
+        out
+    })
 }
 
 /// Compute a binding digest for the complete audit statement.
