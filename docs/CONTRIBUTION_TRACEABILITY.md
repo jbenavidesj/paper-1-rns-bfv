@@ -79,3 +79,16 @@ The supplementary script `scripts/verify_joint_pair_bound.py` computes an exact 
 It applies to the directed summand in the **self-multiplication** expression for (T), not the general two-input term. The optimizer enumerates every integer (m_y), all breakpoints at which the extremal admissible quotient changes as (e_y) varies, the endpoints (e_x=\pm E,m_x=\pm M), and both admissible quotient endpoints. The resulting scalar maximum is exact for this relaxed one-coefficient domain; summing it over (N) terms gives a safe but coefficient-decoupled bound.
 
 For the current parameters, reductions versus the rectangular directed-term bound are 12.5584% at (h=2), 0.00915237% at (h=5461), and 0.00610195% at (h=8192). This script is supplementary and is not yet part of CI. It does not enforce cross-coefficient negacyclic consistency, sampler behavior, or the complete multiplication/relinearization error. It is not a paper-level novelty claim. The more general continuous-polytope bound above is the current candidate for the two-input cross term.
+
+
+## Direct prior-art comparison for noise-bound refinements
+
+The literature review identified direct antecedents that prevent a broad "new BFV noise bound" claim:
+
+- Kim, Polyakov, and Zucca, *Revisiting Homomorphic Encryption Schemes for Finite Fields*, IACR ePrint 2021/204 / ASIACRYPT 2021, already gives a BFV quotient bound and a detailed multiplication-noise estimate. It uses the ring expansion factor \(\delta_R\), distinguishes the deterministic \(\delta_R=N\) bound from the empirical \(2\sqrt N\) heuristic, and states a quotient estimate under centered representatives.
+- Aggarwal, Li, and Swain, IACR ePrint 2025/899 and ACNS Workshops 2025, directly revisit BFV noise bounds and multiplication by changing secret/error sampling spaces.
+- Aggarwal and Swain, IEEE Access 14 (2026), 93185–93196, DOI 10.1109/ACCESS.2026.3705488, extends the sampling-space analysis and reports an OpenFHE implementation and modest multiplication-time improvements.
+
+The current polytope bound is a different calculation, but it is still within this established noise-bound research line. It also uses canonical lifts \([0,Q)\), while the 2021 analysis uses centered representatives; direct numerical comparison is invalid until that convention mismatch is resolved. For the universal support bound \(h=N\), the new polytope estimate improves its own rectangular comparator by only 0.01175%. This is too small to support a standalone novelty claim. The toy exhaustive reduction is evidence that correlations can matter in a finite toy model, not a proof of originality or a practical noise-budget improvement.
+
+**Decision:** retain the bound as a secondary, auditable refinement. Do not put it forward as the paper's principal novelty unless a matched-lift, matched-assumption comparison demonstrates a material advantage over the 2021 and 2025/2026 analyses.
