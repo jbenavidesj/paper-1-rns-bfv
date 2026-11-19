@@ -99,6 +99,20 @@ Its left-hand side is
 
 which is strictly below (Q/2). The script's exact integer margin is positive.
 
+More explicitly, the exact doubled margin is
+
+[
+Q-2(tE_{\\rm total}+rM)
+=421249165630599354127590185589164472945208428988521633580158544775>0.
+]
+
+Equivalently, the distance from the left-hand side to (Q/2) is
+
+[
+Q/2-(tE_{\\rm total}+rM)
+=210624582815299677063795092794582236472604214494260816790079272387>0.
+]
+
 ## Superseded manuscript figure
 
 An earlier manuscript draft reported (576663427140731372). The independent reconstruction in this audit does not reproduce that number; it yields (299510396960565821). The earlier figure also satisfies the decoding inequality, but its derivation was not recovered. The manuscript should therefore use the explicitly reproducible bound above, not attribute the earlier figure to this script.
