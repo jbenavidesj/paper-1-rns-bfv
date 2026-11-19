@@ -77,7 +77,7 @@ fn signed_auxiliary_tensor_scale_round_obeys_all_lift_identities_at_n8192() {
     ];
     for (poly, entries) in samples {
         for (index, value_index) in entries {
-            poly[index] = values[value_index as usize].clone();
+            poly[*index] = values[*value_index as usize].clone();
         }
     }
 
