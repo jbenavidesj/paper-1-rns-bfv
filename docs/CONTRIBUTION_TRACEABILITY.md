@@ -1,0 +1,37 @@
+# Paper 1 — contribution and evidence traceability
+
+Status: research-positioning document, 2026-11-18. This matrix is not a novelty determination or an independent mathematical review.
+
+## Traceability matrix
+
+| Candidate claim | Prior-art boundary | Implementation | Current evidence | Assessment and missing evidence |
+|---|---|---|---|---|
+| Exact signed integer-lift negacyclic multiplication via auxiliary NTT/CRT | NTT, CRT, signed reconstruction, and auxiliary bases are established. BEHZ and HPS already provide full-RNS BFV multiplication paths; this artifact does not reproduce either. | `src/lib.rs`: `poly_negacyclic_mul_auxiliary_crt`; `bfv_tensor_scale_round_auxiliary`. | Runtime check requires auxiliary modulus product > (2N(Q-1)^2). Sparse comparison with integer oracle; dense deterministic N=8192 reconstruction checked against all four ciphertext-modulus NTT lanes; Python reconstruction audit. | Concrete correctness-reference implementation, not a new multiplication algorithm. Strengthen with randomized/adversarial canonical inputs, a second independent exact implementation, and boundary/failure tests. |
+| Parameter-specific signed-CRT uniqueness condition | Centered-CRT uniqueness from a product modulus exceeding twice the coefficient bound is standard. | Runtime bound in `poly_negacyclic_mul_auxiliary_crt`; `scripts/verify_auxiliary_crt.py`. | Nine-prime product reported as 477 bits versus 450-bit signed uniqueness threshold; runtime check and Python audit. | Useful auditable engineering condition, not a novel theorem. Add a concise derivation and a test rejecting an insufficient auxiliary product if feasible. |
+| BFV tensor multiplication preserving quotient information before scale-and-round | Integer-lift/tensor/scale is textbook BFV and appears in prior BEHZ/HPS work. | `bfv_tensor_scale_round_auxiliary`: four exact products, two middle products added after reconstruction. | N=8192 synthetic phase-identity test exercises tensoring and relinearization. No matched BEHZ/HPS comparison. | Describe narrowly as an exact BigInt/auxiliary-CRT reference path. Not native full-RNS ciphertext arithmetic, a new BFV multiplication method, or a faster implementation. |
+| One multiplication plus one relinearization correctness bound | BFV noise analysis is established; this is a parameter- and support-specific instantiation. | `docs/BFV_CORRECTNESS_AUDIT.md`; `scripts/verify_bfv_bound.py`; manuscript equations. | Integer-only script recomputes seven multiplication terms, relinearization residual, aggregate, and decoding inequality. Assumptions are stated. | Potentially useful instance-specific result, conditional on supports, canonical lifts, and key residual model. Script checks arithmetic, not algebraic proof, samplers, or key generation. Independent proof review and realistic noisy-key integration remain necessary. No arbitrary-depth claim. |
+| Independent implementation validation | Reproducible tests and differential checks are methodology, not automatically research novelty. | Rust unit tests; Python audit scripts; GitHub Actions. | Run 38: ten Rust library tests passed; formatting passed; Clippy command passed with warnings; benchmarks completed. Dense CRT test is deterministic. Toy encryption/decryption uses caller samples. | Supports only this reconstructed artifact and current tests. Add randomized/property tests, independent cross-checks, and retained logs/artifacts if reproducibility is central. |
+| Evaluation-key related-secret transcript analysis | A distinct cryptanalytic question; no attack or reduction is claimed. | Manuscript security section; detailed scripts/notes are absent from repository. Rust accepts caller-supplied key pairs and does not verify their equations. | Manuscript reports finite toy diagnostics but says scripts/raw logs are unavailable. N=8192 test uses (s=1), zero key error. | Not currently reproducible. Include scripts, inputs, raw outputs, and a precise model with specialist review, or reduce/remove this claim. |
+| Performance | BEHZ/HPS already have published implementations and comparisons; subsequent work continues optimization. | Criterion harness; `docs/benchmark_results_run17.md`. | Run 17 has preliminary hosted-runner timings. Run 38 reran benchmark commands, but no new numeric measurements are claimed. No matched baseline or retained CPU/memory details. | Not a performance contribution. Keep timings preliminary and non-comparative; no superiority/competitiveness claim. |
+| Full RNS-BFV implementation | BEHZ and HPS are established full-RNS BFV variants. | Ciphertext arithmetic is BigInt modulo (Q); four ciphertext primes support differential checks; nine auxiliary primes reconstruct exact products. | Manuscript and README disclose architecture. | Not a native four-lane RNS ciphertext implementation; do not present as a new full-RNS BFV variant. |
+
+## Evidence interpretation
+
+1. **Implemented:** auxiliary-lane NTT products, centered CRT reconstruction, canonical-input checks, coefficientwise scale-and-round, and auxiliary-CRT relinearization routines.
+2. **Tested:** NTT roundtrips; auxiliary-prime/root conditions; sparse integer-oracle comparison; dense deterministic reconstruction checked modulo all four ciphertext lanes; toy caller-sample encryption/decryption; synthetic N=8192 tensor/relinearization phase identity.
+3. **Analytically bounded:** one multiplication plus one relinearization, conditional on stated supports, canonical lifts, and evaluation-key residual model. The script verifies integer arithmetic and the final inequality, not the proof itself.
+4. **Not established:** full RNS architecture; production samplers/key generation; realistic noisy evaluation-key integration; concrete security level; arbitrary depth; constant-time behavior; comparative performance; journal-level novelty.
+5. **Not reproducible from current release:** supplementary evaluation-key transcript experiments whose complete scripts and raw logs are absent.
+
+## Recommended scientific positioning
+
+> A reconstructed, parameter-specific BFV correctness-reference implementation that uses auxiliary NTT/centered-CRT reconstruction to recover exact signed integer negacyclic products, accompanied by executable arithmetic audits and a conditional one-multiplication/one-relinearization correctness bound.
+
+This describes the artifact; it is not a claim that the combination is novel. Before a journal submission decision, obtain (a) independent review of multiplication and noise-bound derivations, (b) a complete reproducible evidence package for any evaluation-key analysis retained, and (c) a clearly articulated methodological benefit over a direct BigInt oracle and existing BFV/RNS implementations.
+
+## Prior-art anchors
+
+- Bajard, Eynard, Hasan, and Zucca, “A Full RNS Variant of FV like Somewhat Homomorphic Encryption Schemes,” SAC 2016 / IACR ePrint 2016/510 (BEHZ).
+- Halevi, Polyakov, and Shoup, “An Improved RNS Variant of the BFV Homomorphic Encryption Scheme,” IACR ePrint 2018/117 / SAC 2019 (HPS).
+- Al Badawi et al., “Implementation and Performance Evaluation of RNS Variants of the BFV Homomorphic Encryption Scheme,” IEEE Transactions on Emerging Topics in Computing, 9(2), 941–956, 2021, doi:10.1109/TETC.2019.2902799.
+- Shen et al., “Leveraging GPU in Homomorphic Encryption: Framework Design and Analysis of BFV Variants,” IEEE Transactions on Computers, 73(12), 2817–2829, 2024, doi:10.1109/TC.2024.3457733.
