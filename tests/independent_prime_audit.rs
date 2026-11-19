@@ -180,3 +180,27 @@ fn statement_binding_is_verified_before_challenge_is_requested() {
     assert_eq!(accepted.prime_index, 1);
     assert!(accepted.accepted);
 }
+
+#[test]
+fn statement_binding_rejects_a_substituted_prime_pool() {
+    use lattice_fhe_ppml::audit::{
+        audit_negacyclic_product_with_sha256_binding, sha256_audit_binding,
+        generate_audit_prime_pool,
+    };
+
+    let (a, b) = sparse_inputs();
+    let exact = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
+    let committed_pool = generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 3, 512).unwrap();
+    let substituted_pool = generate_audit_prime_pool(
+        AUDIT_PRIME_EXPERIMENTAL + 2 * N as u64, 3, 512,
+    ).unwrap();
+    let binding = sha256_audit_binding(&a, &b, &exact, &committed_pool).unwrap();
+
+    let mut requested_randomness = false;
+    let result = audit_negacyclic_product_with_sha256_binding(
+        &a, &b, &exact, binding, &substituted_pool,
+        || { requested_randomness = true; 0u64 },
+    );
+    assert!(result.is_err());
+    assert!(!requested_randomness, "pool substitution must be rejected before challenge sampling");
+}
