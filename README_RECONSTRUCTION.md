@@ -59,3 +59,16 @@ This repository is an experimental research artifact for correctness auditing an
 ## License
 
 No license has been assigned yet. All rights remain with their respective rights holders.
+
+
+## Current validation update — GitHub Actions run 50
+
+Run 50 completed successfully on commit `58eae5b50bfedc1b53c65001cf1209d087070cb4`:
+
+- `cargo fmt --all`: passed.
+- `cargo test --release --lib`: 11 passed, 0 failed, including a deterministic (N=8192) relinearization phase test with nonzero sparse evaluation-key errors.
+- `cargo clippy --all-targets --all-features`: completed with lint warnings.
+- Criterion benchmark command: completed and printed fresh estimates; prior baseline sample files were unavailable, so the estimates are exploratory and non-comparative.
+- The nonzero-error test uses a constructed deterministic key. It does not validate production key generation, sampler distributions, or an end-to-end noisy BFV workload.
+
+Run 50: https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44431606184

@@ -290,9 +290,12 @@ negacyclic convolution inequality therefore gives
 \]
 This is conditional on the evaluation-key equations and their error
 supports. The Rust routine accepts caller-supplied evaluation-key pairs and
-does not verify those equations. Its existing large-degree test uses
-\(s=1\) and zero residual; it tests the arithmetic identity, not a realistic
-noisy evaluation key.
+does not verify those equations. The test suite includes a deterministic
+$N=8192$ test with $s=1+X^3$ and one nonzero sparse error coefficient of
+magnitude two at each gadget level. It checks the phase against the explicitly
+accumulated error contribution and the stated conservative bound. The key is
+constructed for the test; this does not validate production key generation,
+a sampler distribution, or a realistic end-to-end noisy ciphertext workload.
 
 Combining the bounds,
 \[

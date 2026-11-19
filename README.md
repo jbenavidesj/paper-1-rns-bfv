@@ -23,17 +23,17 @@ The project investigates an exact integer-lift reference path for selected opera
 
 ## Validation status
 
-GitHub Actions run 38 completed successfully for the manuscript and correctness-bound update:
+GitHub Actions run 50 completed successfully for the current Rust test and correctness-bound update:
 - `cargo fmt --all`: passed.
 - `cargo test --release --lib`: 10 passed, 0 failed.
 - `cargo clippy --all-targets --all-features`: command passed with lint warnings; not warning-free.
-- Criterion benchmarks for the N=8192 arithmetic kernels and scalar AsymRed: completed.
+- Criterion benchmark commands for the N=8192 arithmetic kernels and scalar AsymRed: completed; fresh estimates were printed, but prior Criterion baseline samples were unavailable.
 
-The independent Python audits recorded in the reconstruction package also passed in run 38, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
+The independent Python audits recorded in the reconstruction package passed in run 50, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
 
 ## Preliminary benchmark status
 
-The first Criterion baseline (run 17) is recorded in `docs/benchmark_results_run17.md`; run 38 also completed the benchmark command, but no new benchmark measurements are claimed in this manuscript revision. It comes from a hosted Ubuntu 26.04.1 runner whose CPU model and memory configuration were not retained. These figures are preliminary execution measurements, not a controlled comparison with BEHZ, HPS, or another implementation. They do not establish performance superiority.
+Run 50 printed fresh Criterion estimates, but its logs report that prior baseline sample files were unavailable. These single-session estimates are exploratory, not a controlled comparison. The hosted runner's CPU model and memory configuration were not retained. The earlier run-17 record remains in `docs/benchmark_results_run17.md`; neither set of measurements establishes performance superiority over BEHZ, HPS, or another implementation.
 
 ## Important limitations
 

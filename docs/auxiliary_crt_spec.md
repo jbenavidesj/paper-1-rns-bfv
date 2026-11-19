@@ -22,7 +22,7 @@ The same exact multiplier is used for the 14 gadget-level products in the auxili
 
 ## Independent verification performed
 
-`scripts/verify_auxiliary_crt.py` checks primality with deterministic 64-bit Miller-Rabin bases, exact root orders, the CRT product bound, a dense `N=8192` centered-CRT result against all four independent ciphertext-modulus NTT lanes, and a sparse signed-integer negacyclic oracle. These Python checks passed. The Rust unit tests cover the same parameter identities, sparse exact oracle, dense four-lane differential, and an `N=8192` tensor/relinearization phase identity; GitHub Actions run 17 completed with all ten unit tests passing.
+`scripts/verify_auxiliary_crt.py` checks primality with deterministic 64-bit Miller-Rabin bases, exact root orders, the CRT product bound, a dense `N=8192` centered-CRT result against all four independent ciphertext-modulus NTT lanes, and a sparse signed-integer negacyclic oracle. These Python checks passed. The Rust unit tests cover the same parameter identities, sparse exact oracle, dense four-lane differential, an `N=8192` tensor/relinearization phase identity, and a separate deterministic nonzero-sparse-error relinearization phase test; GitHub Actions run 50 completed with all eleven unit tests passing.
 
 ## Limits
 
@@ -30,7 +30,7 @@ The same exact multiplier is used for the 14 gadget-level products in the auxili
 - The dense differential checks congruence against the four ciphertext lanes; the CRT uniqueness proof supplies the integer-lift guarantee.
 - A first Criterion baseline is recorded in `docs/benchmark_results_run17.md`; it is not a controlled performance comparison.
 - The supplied-sample evaluation-key API is not a production key generator.
-- The relinearization phase-identity test and benchmark use synthetic evaluation-key pairs satisfying the gadget relation for secret polynomial 1 with zero evaluation-key error. They verify the arithmetic identity, not realistic noisy key generation, security, or end-to-end BFV behavior.
+- The original zero-error phase-identity test and benchmark use synthetic evaluation-key pairs for secret polynomial 1. A separate test uses a constructed key with secret polynomial (1+X^3) and one nonzero sparse error coefficient of magnitude two per gadget level. These tests verify arithmetic identities and the modeled error contribution, not production key generation, sampler distributions, security, or end-to-end BFV behavior.
 
 The selected auxiliary modulus product is:
 
