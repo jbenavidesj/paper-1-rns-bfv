@@ -397,6 +397,85 @@ mod tests {
     }
 
     #[test]
+    fn full_n8192_relinearization_with_nonzero_sparse_key_errors() {
+        let q = ciphertext_modulus();
+        let base = BigInt::from(GADGET_BASE);
+        let secret_terms = vec![(0usize, BigInt::from(1)), (3usize, BigInt::from(1))];
+        let secret: Vec<BigInt> = (0..N)
+            .map(|i| secret_terms.iter().find(|(k,_)| *k == i).map(|(_,v)| v.clone()).unwrap_or_else(BigInt::zero))
+            .collect();
+        let secret_square_terms = vec![
+            (0usize, BigInt::from(1)),
+            (3usize, BigInt::from(2)),
+            (6usize, BigInt::from(1)),
+        ];
+
+        // Multiply a dense polynomial by a short sparse polynomial in R_q[X]/(X^N+1).
+        let mul_sparse = |a: &[BigInt], terms: &[(usize, BigInt)]| -> Vec<BigInt> {
+            let mut out = vec![BigInt::zero(); N];
+            for (i, x) in a.iter().enumerate() {
+                for (j, y) in terms {
+                    let k = i + *j;
+                    if k < N { out[k] += x * y; } else { out[k-N] -= x * y; }
+                }
+            }
+            out.into_iter().map(|x| mod_q(x, &q)).collect()
+        };
+
+        let c0 = vec![BigInt::zero(); N];
+        let c1 = vec![BigInt::zero(); N];
+        let c2: Vec<BigInt> = (0..N)
+            .map(|i| BigInt::from((i as u64 * 7919 + 1237) % 1_000_003))
+            .collect();
+
+        let mut eval_key = Vec::with_capacity(GADGET_LEVELS);
+        let mut expected_error = vec![BigInt::zero(); N];
+        let mut digits_by_level = Vec::with_capacity(GADGET_LEVELS);
+        let mut residual = c2.clone();
+        for j in 0..GADGET_LEVELS {
+            let digits: Vec<BigInt> = residual.iter().map(|x| x % &base).collect();
+            for i in 0..N { residual[i] = (&residual[i] - &digits[i]) / &base; }
+            digits_by_level.push(digits.clone());
+
+            let a: Vec<BigInt> = (0..N)
+                .map(|i| BigInt::from((i as u64 * 104729 + j as u64 * 13007 + 17) % 1_000_000_007))
+                .collect();
+            let as_product = mul_sparse(&a, &secret_terms);
+            let mut error = vec![BigInt::zero(); N];
+            let e_terms = vec![
+                ((j * 37 + 11) % N, BigInt::from(if j % 2 == 0 { 2 } else { -2 })),
+                ((j * 101 + 29) % N, BigInt::from(if j % 3 == 0 { -1 } else { 1 })),
+            ];
+            for (k, value) in &e_terms { error[*k] += value; }
+            let gadget_s2 = secret_square_terms.iter().fold(
+                vec![BigInt::zero(); N],
+                |mut acc, (k, value)| { acc[*k] += &base.pow(j as u32) * value; acc }
+            );
+            let b: Vec<BigInt> = (0..N)
+                .map(|i| mod_q(&gadget_s2[i] - &as_product[i] + &error[i], &q))
+                .collect();
+
+            let digit_error = mul_sparse(&digits, &e_terms);
+            for i in 0..N { expected_error[i] = mod_q(&expected_error[i] + &digit_error[i], &q); }
+            eval_key.push((b, a));
+        }
+        assert!(residual.iter().all(BigInt::is_zero));
+
+        let (r0, r1) = bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
+        let phase = (0..N).map(|i| mod_q(&r0[i] + &mul_sparse(&r1, &secret_terms)[i], &q)).collect::<Vec<_>>();
+        let message_phase = mul_sparse(&c2, &secret_square_terms);
+        let expected = (0..N).map(|i| mod_q(&message_phase[i] + &expected_error[i], &q)).collect::<Vec<_>>();
+        assert_eq!(phase, expected);
+
+        let centered_bound = BigInt::from(2u8) * BigInt::from(GADGET_LEVELS)
+            * BigInt::from(N) * BigInt::from(GADGET_BASE - 1);
+        for x in expected_error {
+            let centered = if x > &q / 2 { x - &q } else { x };
+            assert!(centered.abs() <= centered_bound);
+        }
+    }
+
+    #[test]
     fn caller_sample_key_and_encrypt_roundtrip_toy() {
         let q=BigInt::from(65537u64*4096+1);
         let s=vec![1.into(),0.into(),(-1).into(),0.into()];
