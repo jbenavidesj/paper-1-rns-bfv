@@ -24,13 +24,13 @@
 - `scripts/verify_bfv_bound.py`: term-by-term integer recomputation of the one-multiplication bound passed; the earlier larger manuscript number was not reproduced and has been superseded by the reproducible value documented in `docs/BFV_CORRECTNESS_AUDIT.md`.
 - These Python checks do not compile or execute the Rust crate.
 
-## Rust verification: GitHub Actions run 17
+## Rust verification: GitHub Actions run 38
 
 - `cargo fmt --all`: passed.
 - `cargo test --release --lib`: 10 passed, 0 failed, 0 ignored.
 - `cargo clippy --all-targets --all-features`: command exited successfully but emitted lint warnings. It is not warning-free.
 - Criterion benchmark commands for N=8192 multiplication, tensor scale-and-round, relinearization, and AsymRed completed successfully.
-- See `docs/benchmark_results_run17.md` for the run identity, measurements, and limits.
+- Run 38 completed the Python audits, formatting, Rust tests, Clippy, and benchmark commands successfully. The retained numeric Criterion baseline remains from run 17; see `docs/benchmark_results_run17.md` for its run identity, measurements, and limits.
 
 ## Interpretation and limits
 
