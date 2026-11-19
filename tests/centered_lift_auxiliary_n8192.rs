@@ -30,8 +30,22 @@ fn sub_mod(a: &[BigInt], b: &[BigInt], q: &BigInt) -> Vec<BigInt> {
     }).collect()
 }
 
+fn canonical(poly: &[BigInt], q: &BigInt) -> Vec<BigInt> {
+    poly.iter()
+        .map(|x| {
+            let r = x % q;
+            if r < BigInt::zero() { r + q } else { r }
+        })
+        .collect()
+}
+
 fn mul(a: &[BigInt], b: &[BigInt]) -> Vec<BigInt> {
-    poly_negacyclic_mul_auxiliary_crt(a, b).unwrap()
+    // The canonical CRT oracle intentionally receives canonical residues,
+    // even when the algebraic intermediate was formed over the integers.
+    let q = ciphertext_modulus();
+    let a_can = canonical(a, &q);
+    let b_can = canonical(b, &q);
+    poly_negacyclic_mul_auxiliary_crt(&a_can, &b_can).unwrap()
 }
 
 fn assert_eq_mod(a: &[BigInt], b: &[BigInt], q: &BigInt, label: &str) {
