@@ -196,10 +196,11 @@ v_j=\operatorname{round}(tU_j/Q)\pmod Q.
 \]
 Let \(r=Q-t\Delta=2539\). Define the coefficientwise rounding residual polynomials by
 \[
-\rho_j=\operatorname{round}(tU_j/Q)-tU_j/Q,
+\rho_j=\left\lfloor\frac{tU_j+Q/2}{Q}\right\rfloor-\frac{tU_j}{Q}.
 \]
-where the rounded value is the integer before reduction modulo \(Q\).
-Thus \(\|\rho_j\|_\infty\le1/2\). Set
+This is the coefficientwise nearest-integer rule used by the implementation
+(ties are rounded toward \(+\infty\)); hence
+\(-1/2\le\rho_j<1/2\) coefficientwise. Set
 \(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the integer phase product
 and using \(t\Delta=Q-r\) gives
 \[
@@ -226,7 +227,6 @@ Also \(t\Delta(m_1k_2+m_2k_1)\equiv
 \[
 v_0+v_1s+v_2s^2\equiv\Delta m_{12}+E_{\rm mult}\pmod Q,
 \]
-where
 where
 \[
 \begin{aligned}
