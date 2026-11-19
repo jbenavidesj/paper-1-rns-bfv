@@ -137,6 +137,34 @@ pub fn generate_audit_prime_pool(
     ))
 }
 
+/// Sample an index uniformly from a finite audit-prime pool using rejection sampling.
+///
+/// The caller supplies successive uniformly distributed u64 words. For a
+/// protocol deployment, that source must be a cryptographically secure,
+/// verifier-controlled source sampled only after the candidate is fixed.
+/// Tests may supply deterministic words; this function does not create entropy
+/// and does not itself establish that the source is unpredictable.
+pub fn sample_audit_prime_index<F>(pool_len: usize, mut next_u64: F) -> Result<usize, String>
+where
+    F: FnMut() -> u64,
+{
+    let modulus = u64::try_from(pool_len)
+        .map_err(|_| "audit prime pool length does not fit in u64")?;
+    if modulus == 0 {
+        return Err("audit prime pool must not be empty".into());
+    }
+
+    // 2^64 mod modulus. Reject this many low values so the accepted range
+    // contains an exact multiple of modulus elements.
+    let threshold = 0u64.wrapping_sub(modulus) % modulus;
+    loop {
+        let word = next_u64();
+        if word >= threshold {
+            return Ok((word % modulus) as usize);
+        }
+    }
+}
+
 /// Validate a finite audit-prime pool and its canonical increasing order.
 pub fn validate_audit_prime_pool(pool: &[AuditPrime]) -> Result<(), String> {
     if pool.is_empty() {
