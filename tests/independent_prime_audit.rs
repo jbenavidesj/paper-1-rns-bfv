@@ -235,7 +235,7 @@ fn os_csprng_and_canonical_transcript_complete_the_audit_flow() {
 
     let encoded = transcript.to_bytes();
     assert!(encoded.starts_with(b"RNS-BFV-AUDIT-TRANSCRIPT-v1"));
-    assert_eq!(encoded.len(), b"RNS-BFV-AUDIT-TRANSCRIPT-v1".len() + 4 + 32 + 8 * 4 + 1);
+    assert_eq!(encoded.len(), b"RNS-BFV-AUDIT-TRANSCRIPT-v1".len() + 4 + 32 + 32 + 8 * 4 + 1);
 
     assert!(verify_audit_transcript(&transcript, &a, &b, &candidate, &pool).unwrap());
 
