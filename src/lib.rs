@@ -77,6 +77,21 @@ fn div_floor_positive(a: BigInt, b: &BigInt) -> BigInt {
 
 use num_traits::Signed;
 
+fn check_positive_modulus(q: &BigInt) -> Result<(), String> {
+    if q <= &BigInt::zero() {
+        return Err("modulus q must be positive".into());
+    }
+    Ok(())
+}
+
+fn check_canonical_coefficients(polys: &[&[BigInt]], q: &BigInt) -> Result<(), String> {
+    check_positive_modulus(q)?;
+    if polys.iter().flat_map(|p| p.iter()).any(|x| x.is_negative() || x >= q) {
+        return Err("integer-lift inputs must be canonical coefficients in [0,q)".into());
+    }
+    Ok(())
+}
+
 fn check_poly_len(polys: &[&[BigInt]]) -> Result<usize, String> {
     let n = polys.first().ok_or("no polynomial arguments")?.len();
     if n == 0 || polys.iter().any(|p| p.len() != n) {
@@ -119,6 +134,7 @@ pub fn poly_negacyclic_mul_mod(a: &[BigInt], b: &[BigInt], q: &BigInt) -> Result
 pub fn bfv_public_key_from_samples(
     secret: &[BigInt], a: &[BigInt], error: &[BigInt], q: &BigInt,
 ) -> Result<(Vec<BigInt>, Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[secret,a,error])?;
     let as_prod = poly_negacyclic_mul_mod(a,secret,q)?;
     let b = poly_sub_mod(error,&as_prod,q)?;
@@ -132,6 +148,7 @@ pub fn bfv_encrypt_with_samples(
     pk_b: &[BigInt], pk_a: &[BigInt], plaintext: &[BigInt],
     u: &[BigInt], e1: &[BigInt], e2: &[BigInt], q: &BigInt, t: u64,
 ) -> Result<(Vec<BigInt>,Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[pk_b,pk_a,plaintext,u,e1,e2])?;
     if t < 2 { return Err("plaintext modulus t must be >= 2".into()); }
     let delta = q / BigInt::from(t);
@@ -151,6 +168,7 @@ pub fn bfv_encrypt_with_samples(
 pub fn bfv_decrypt(
     c0: &[BigInt], c1: &[BigInt], secret: &[BigInt], q: &BigInt, t: u64,
 ) -> Result<Vec<BigInt>, String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[c0,c1,secret])?;
     if t < 2 { return Err("plaintext modulus t must be >= 2".into()); }
     let phase = poly_add_mod(c0,&poly_negacyclic_mul_mod(c1,secret,q)?,q)?;
@@ -166,7 +184,9 @@ pub fn bfv_decrypt(
 pub fn bfv_tensor_scale_round(
     c0: &[BigInt], c1: &[BigInt], d0: &[BigInt], d1: &[BigInt], q: &BigInt, t: u64,
 ) -> Result<(Vec<BigInt>,Vec<BigInt>,Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[c0,c1,d0,d1])?;
+    check_canonical_coefficients(&[c0,c1,d0,d1], q)?;
     if t < 2 { return Err("plaintext modulus t must be >= 2".into()); }
     let x0 = poly_negacyclic_mul_integer(c0,d0)?;
     let x01 = poly_negacyclic_mul_integer(c0,d1)?;
@@ -189,6 +209,7 @@ pub fn bfv_relinearize(
     c0: &[BigInt], c1: &[BigInt], c2: &[BigInt],
     eval_key: &[(Vec<BigInt>, Vec<BigInt>)], secret: &[BigInt], q: &BigInt,
 ) -> Result<(Vec<BigInt>,Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[c0,c1,c2,secret])?;
     if eval_key.is_empty() { return Err("evaluation key must not be empty".into()); }
     let mut out0: Vec<BigInt> = c0.iter().map(|x| mod_q(x.clone(),q)).collect();
@@ -500,6 +521,7 @@ fn bigint_mod_u64(x: &BigInt, p: u64) -> u64 {
 pub fn poly_negacyclic_mul_auxiliary_crt(
     a: &[BigInt], b: &[BigInt],
 ) -> Result<Vec<BigInt>, String> {
+    check_positive_modulus(&ciphertext_modulus())?;
     let n = check_poly_len(&[a, b])?;
     if n != N { return Err(format!("auxiliary CRT path requires N={N}")); }
     let q_big = ciphertext_modulus();
@@ -558,6 +580,7 @@ pub fn bfv_relinearize_auxiliary(
     c0: &[BigInt], c1: &[BigInt], c2: &[BigInt],
     eval_key: &[(Vec<BigInt>, Vec<BigInt>)], q: &BigInt,
 ) -> Result<(Vec<BigInt>, Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[c0, c1, c2])?;
     if q != &ciphertext_modulus() { return Err("auxiliary path is parameterized for the configured Q".into()); }
     if eval_key.len() != GADGET_LEVELS {
@@ -594,6 +617,7 @@ pub fn bfv_relinearize_auxiliary(
 pub fn bfv_tensor_scale_round_auxiliary(
     c0: &[BigInt], c1: &[BigInt], d0: &[BigInt], d1: &[BigInt], q: &BigInt, t: u64,
 ) -> Result<(Vec<BigInt>, Vec<BigInt>, Vec<BigInt>), String> {
+    check_positive_modulus(q)?;
     check_poly_len(&[c0, c1, d0, d1])?;
     if q != &ciphertext_modulus() { return Err("auxiliary path is parameterized for the configured Q".into()); }
     if t < 2 { return Err("plaintext modulus t must be >= 2".into()); }
