@@ -1,7 +1,8 @@
 use num_bigint::BigInt;
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use lattice_fhe_ppml::audit::{
-    audit_negacyclic_product_mod_prime, AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL,
+    audit_negacyclic_product_mod_prime, generate_audit_prime_pool, validate_audit_prime_pool,
+    AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL,
 };
 use lattice_fhe_ppml::{
     bfv_relinearize_auxiliary, bfv_tensor_scale_round_auxiliary,
@@ -47,6 +48,36 @@ fn bench_bfv_n8192(c: &mut Criterion) {
         "AUDIT_DIRECT_MEDIAN_NS_N8192={}",
         audit_samples[audit_samples.len() / 2]
     );
+
+    // Pool generation and pool validation are measured separately from
+    // product auditing. All pools are deterministic public parameter sets.
+    for pool_size in [1usize, 8, 32, 128] {
+        c.bench_function(
+            &format!("audit_prime_pool_generation_{pool_size}"),
+            |bencher| {
+                bencher.iter(|| {
+                    generate_audit_prime_pool(
+                        black_box(AUDIT_PRIME_EXPERIMENTAL),
+                        pool_size,
+                        16_384,
+                    )
+                    .unwrap()
+                })
+            },
+        );
+        let pool = generate_audit_prime_pool(
+            AUDIT_PRIME_EXPERIMENTAL,
+            pool_size,
+            16_384,
+        )
+        .unwrap();
+        c.bench_function(
+            &format!("audit_prime_pool_validation_{pool_size}"),
+            |bencher| {
+                bencher.iter(|| validate_audit_prime_pool(black_box(&pool)).unwrap())
+            },
+        );
+    }
 
     c.bench_function("independent_prime_audit_n8192", |bencher| {
         bencher.iter(|| {
