@@ -21,6 +21,39 @@ fn sparse_inputs() -> (Vec<BigInt>, Vec<BigInt>) {
 }
 
 #[test]
+fn deterministic_pool_generation_is_reproducible_and_validated() {
+    use lattice_fhe_ppml::audit::{
+        generate_audit_prime_pool, validate_audit_prime_pool, AuditPrime,
+    };
+
+    let start = AUDIT_PRIME_EXPERIMENTAL;
+    let first = generate_audit_prime_pool(start, 3, 512).unwrap();
+    let second = generate_audit_prime_pool(start, 3, 512).unwrap();
+
+    assert_eq!(first, second);
+    assert_eq!(first.len(), 3);
+    assert_eq!(first[0].modulus, AUDIT_PRIME_EXPERIMENTAL);
+    assert!(first.windows(2).all(|pair| pair[0].modulus < pair[1].modulus));
+    validate_audit_prime_pool(&first).unwrap();
+
+    let duplicate = vec![
+        first[0],
+        AuditPrime { modulus: first[0].modulus, psi: first[0].psi },
+    ];
+    assert!(validate_audit_prime_pool(&duplicate).is_err());
+}
+
+#[test]
+fn deterministic_pool_generation_enforces_search_limits_and_start() {
+    use lattice_fhe_ppml::audit::generate_audit_prime_pool;
+
+    assert!(generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 0, 10).is_err());
+    assert!(generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 2, 1).is_err());
+    assert!(generate_audit_prime_pool(2, 1, 10).is_err());
+    assert!(generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 2, 1).is_err());
+}
+
+#[test]
 fn experimental_audit_prime_and_root_are_valid_and_independent() {
     validate_audit_prime(AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL).unwrap();
 }
