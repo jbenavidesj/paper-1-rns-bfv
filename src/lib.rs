@@ -567,12 +567,29 @@ fn bigint_mod_u64(x: &BigInt, p: u64) -> u64 {
 pub fn poly_negacyclic_mul_auxiliary_crt(
     a: &[BigInt], b: &[BigInt],
 ) -> Result<Vec<BigInt>, String> {
+    let q = ciphertext_modulus();
+    check_positive_modulus(&q)?;
+    check_poly_len(&[a, b])?;
+    if a.iter().chain(b.iter()).any(|x| x.is_negative() || x >= &q) {
+        return Err("auxiliary CRT inputs must be canonical coefficients in [0,Q)".into());
+    }
+    poly_negacyclic_mul_auxiliary_crt_signed(a, b)
+}
+
+/// Exact negacyclic multiplication for signed integer lifts using the same
+/// nine-lane NTT/CRT reconstruction. Each input coefficient must satisfy
+/// |x| < Q. The conservative coefficient bound 2*N*(Q-1)^2 therefore
+/// remains valid, including for centered representatives.
+pub fn poly_negacyclic_mul_auxiliary_crt_signed(
+    a: &[BigInt], b: &[BigInt],
+) -> Result<Vec<BigInt>, String> {
     check_positive_modulus(&ciphertext_modulus())?;
     let n = check_poly_len(&[a, b])?;
     if n != N { return Err(format!("auxiliary CRT path requires N={N}")); }
     let q_big = ciphertext_modulus();
-    if a.iter().chain(b.iter()).any(|x| x.is_negative() || x >= &q_big) {
-        return Err("auxiliary CRT inputs must be canonical coefficients in [0,Q)".into());
+    let q_minus_one = &q_big - BigInt::from(1u8);
+    if a.iter().chain(b.iter()).any(|x| x.abs() > q_minus_one) {
+        return Err("signed auxiliary CRT inputs must satisfy |coefficient| < Q".into());
     }
 
     let mut residues: Vec<Vec<u64>> = Vec::with_capacity(AUX_Q.len());
@@ -590,7 +607,6 @@ pub fn poly_negacyclic_mul_auxiliary_crt(
 
     let mut moduli_product = BigInt::from(1u8);
     for p in AUX_Q { moduli_product *= BigInt::from(p); }
-    let q_minus_one = &q_big - BigInt::from(1u8);
     let bound = BigInt::from(2usize * n) * &q_minus_one * &q_minus_one;
     if moduli_product <= bound {
         return Err("auxiliary CRT modulus product is insufficient for signed reconstruction".into());
