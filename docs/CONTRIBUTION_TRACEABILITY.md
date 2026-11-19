@@ -50,3 +50,12 @@ The manuscript now distinguishes the difference-only projection from an informat
 ## Sampler evidence correction
 
 The current repository scripts do not implement a random secret/error sampler or construct random evaluation-key transcripts. They audit deterministic arithmetic, parameter identities, CRT reconstruction, and integer correctness bounds. Accordingly, the manuscript no longer describes the uniform-on-five-point law as an executed Python sampler. Uniform and centered-binomial error laws are presented only as distinct conditional models. Support-based correctness claims remain conditional on the explicit support assumptions; no production sampler is implemented or statistically audited.
+
+
+## Exhaustive joint-feasibility toy experiment (2026-11-19)
+
+A new deterministic C++17 experiment, `scripts/exhaustive_joint_error_toy.cpp`, and its protocol/results record, `docs/exhaustive_joint_error_toy.md`, enumerate the complete finite domain for \(N=4,Q=5,M=E=1,h=2\), across all 24 ternary secrets of support two and \(t\in\{2,3,4\}\). For each canonical pair \((c_0,c_1)\) and plaintext vector, the code forms \(w=c_0+c_1s-\Delta m\), obtains the unique centered residue \(e\) when \(\|e\|_\infty\le1\), and derives \(k=(w-e)/Q\). It evaluates the integer objective \(QT=2Q(me)-2r(mw)+t(2ew-e^2)\) using exact negacyclic arithmetic.
+
+The exhaustive maxima are 222, 362, and 366, respectively, versus rectangular bounds 384, 572, and 576. All 759,375,000 tuples and 98,415,000 compatible tuples are counted in each run. GitHub Actions now compiles the C++ program and checks these three maxima and bounds. The run associated with commit `b5781aa` is pending/in progress at the time of this entry; the exhaustive step has completed successfully in the observed run.
+
+**Interpretation:** this is reproducible finite-domain evidence that joint feasibility can tighten a rectangular bound in this toy regime. It is not a scalable analytic bound, not a production-parameter result, and not an evaluation of a BFV encryption sampler. It covers only the isolated \(T\) component, not the full multiplication/relinearization error. Therefore it is a research lead and validation artifact, not yet a paper-level novelty claim.
