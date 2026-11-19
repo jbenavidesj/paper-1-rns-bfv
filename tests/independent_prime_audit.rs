@@ -153,7 +153,7 @@ fn independent_prime_audit_rejects_invalid_parameters_and_bounds() {
 #[test]
 fn statement_binding_is_verified_before_challenge_is_requested() {
     use lattice_fhe_ppml::audit::{
-        audit_negacyclic_product_with_binding, compute_audit_binding,
+        audit_negacyclic_product_with_binding, sha256_audit_binding,
         generate_audit_prime_pool,
     };
 
@@ -177,13 +177,13 @@ fn statement_binding_is_verified_before_challenge_is_requested() {
     let (a, b) = sparse_inputs();
     let exact = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
     let pool = generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 3, 512).unwrap();
-    let binding = compute_audit_binding(&a, &b, &exact, &pool, test_digest).unwrap();
+    let binding = sha256_audit_binding(&a, &b, &exact, &pool).unwrap();
 
     let mut requested_randomness = false;
     let mut changed = exact.clone();
     changed[0] += 1;
     let mismatch = audit_negacyclic_product_with_binding(
-        &a, &b, &changed, binding, &pool, test_digest,
+        &a, &b, &changed, binding, &pool, |bytes| test_digest(bytes),
         || { requested_randomness = true; 4u64 },
     );
     assert!(mismatch.is_err());
@@ -191,7 +191,7 @@ fn statement_binding_is_verified_before_challenge_is_requested() {
 
     let mut words = [4u64].into_iter();
     let accepted = audit_negacyclic_product_with_binding(
-        &a, &b, &exact, binding, &pool, test_digest,
+        &a, &b, &exact, binding, &pool, |bytes| test_digest(bytes),
         || words.next().unwrap(),
     ).unwrap();
     assert_eq!(accepted.prime_index, 1);
