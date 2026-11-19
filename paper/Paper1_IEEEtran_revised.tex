@@ -194,10 +194,39 @@ The integer tensor components and their scaled values are
 U_0=c_0d_0,\quad U_1=c_0d_1+c_1d_0,\quad U_2=c_1d_1,\qquad
 v_j=\operatorname{round}(tU_j/Q)\pmod Q.
 \]
-Let \(r=Q-t\Delta=2539\). Write the three coefficientwise rounding residuals as \(\rho_j\), with \(\|\rho_j\|_\infty\le1/2\), and set \(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the phase product, using \(t\Delta=Q-r\), and reducing the integer phase identity modulo \(Q\), gives
+Let \(r=Q-t\Delta=2539\). Define the coefficientwise rounding residual polynomials by
+\[
+\rho_j=\operatorname{round}(tU_j/Q)-tU_j/Q,
+\]
+where the rounded value is the integer before reduction modulo \(Q\).
+Thus \(\|\rho_j\|_\infty\le1/2\). Set
+\(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the integer phase product
+and using \(t\Delta=Q-r\) gives
+\[
+\begin{aligned}
+\frac{t}{Q}(c_0+c_1s)(d_0+d_1s)
+={}&\frac{t\Delta^2}{Q}P
++\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
++\frac{t}{Q}e_1e_2\\
+&+t\Delta(m_1k_2+m_2k_1)
++t(e_1k_2+e_2k_1)
++tQk_1k_2.
+\end{aligned}
+\]
+The last term is divisible by \(Q\). Since \(P=m_{12}+tH\) and
+\(t\Delta=Q-r\), the first term satisfies
+\[
+\frac{t\Delta^2}{Q}P
+=\Delta P-\frac{\Delta r}{Q}P
+\equiv\Delta m_{12}-rH-\frac{\Delta r}{Q}P\pmod Q.
+\]
+Also \(t\Delta(m_1k_2+m_2k_1)\equiv
+-r(m_1k_2+m_2k_1)\pmod Q\). Adding the rounding residual
+\(\rho(s)\) therefore gives
 \[
 v_0+v_1s+v_2s^2\equiv\Delta m_{12}+E_{\rm mult}\pmod Q,
 \]
+where
 where
 \[
 \begin{aligned}
