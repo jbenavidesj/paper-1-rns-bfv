@@ -220,11 +220,28 @@ pub struct SampledAuditResult {
     pub accepted: bool,
 }
 
+/// Digest the ordered audit-prime manifest in a canonical encoding.
+pub fn sha256_audit_pool_manifest(pool: &[AuditPrime]) -> Result<[u8; 32], String> {
+    validate_audit_prime_pool(pool)?;
+    let mut bytes = b"RNS-BFV-AUDIT-POOL-v1".to_vec();
+    bytes.extend_from_slice(&(N as u64).to_be_bytes());
+    bytes.extend_from_slice(&(pool.len() as u64).to_be_bytes());
+    for item in pool {
+        bytes.extend_from_slice(&item.modulus.to_be_bytes());
+        bytes.extend_from_slice(&item.psi.to_be_bytes());
+    }
+    let digest = Sha256::digest(&bytes);
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&digest);
+    Ok(out)
+}
+
 /// Compact, serializable record of one completed audit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AuditTranscript {
     pub version: u32,
     pub statement_binding: AuditBinding,
+    pub pool_manifest_digest: [u8; 32],
     pub pool_size: u64,
     pub selected_index: u64,
     pub selected_prime: u64,
@@ -233,22 +250,18 @@ pub struct AuditTranscript {
 }
 
 impl AuditTranscript {
-    /// Construct a transcript record from the bound statement and audit result.
-    pub fn from_result(
-        binding: AuditBinding,
-        pool_size: usize,
-        result: SampledAuditResult,
-    ) -> Result<Self, String> {
-        let pool_size = u64::try_from(pool_size)
-            .map_err(|_| "audit pool size does not fit in u64")?;
-        let selected_index = u64::try_from(result.prime_index)
-            .map_err(|_| "selected audit index does not fit in u64")?;
-        if pool_size == 0 || selected_index >= pool_size {
-            return Err("transcript contains an invalid selected pool index".into());
+    /// Construct a transcript record from the bound statement, pool, and result.
+    pub fn from_result(binding: AuditBinding, pool: &[AuditPrime], result: SampledAuditResult) -> Result<Self, String> {
+        validate_audit_prime_pool(pool)?;
+        let pool_size = u64::try_from(pool.len()).map_err(|_| "audit pool size does not fit in u64")?;
+        let selected_index = u64::try_from(result.prime_index).map_err(|_| "selected audit index does not fit in u64")?;
+        if selected_index >= pool_size || pool[result.prime_index] != result.prime {
+            return Err("transcript result does not match the selected pool entry".into());
         }
         Ok(Self {
             version: 1,
             statement_binding: binding,
+            pool_manifest_digest: sha256_audit_pool_manifest(pool)?,
             pool_size,
             selected_index,
             selected_prime: result.prime.modulus,
@@ -262,6 +275,7 @@ impl AuditTranscript {
         let mut out = b"RNS-BFV-AUDIT-TRANSCRIPT-v1".to_vec();
         out.extend_from_slice(&self.version.to_be_bytes());
         out.extend_from_slice(&self.statement_binding.0);
+        out.extend_from_slice(&self.pool_manifest_digest);
         out.extend_from_slice(&self.pool_size.to_be_bytes());
         out.extend_from_slice(&self.selected_index.to_be_bytes());
         out.extend_from_slice(&self.selected_prime.to_be_bytes());
@@ -269,6 +283,23 @@ impl AuditTranscript {
         out.push(u8::from(self.accepted));
         out
     }
+}
+
+/// Verify transcript consistency against the supplied statement and full pool.
+/// This does not prove uniform challenge sampling; that depends on the verifier.
+pub fn verify_audit_transcript(transcript: &AuditTranscript, a: &[BigInt], b: &[BigInt], candidate: &[BigInt], pool: &[AuditPrime]) -> Result<bool, String> {
+    if transcript.version != 1 { return Err("unsupported audit transcript version".into()); }
+    validate_audit_prime_pool(pool)?;
+    if transcript.pool_size != pool.len() as u64
+        || transcript.pool_manifest_digest != sha256_audit_pool_manifest(pool)?
+        || transcript.statement_binding != sha256_audit_binding(a, b, candidate, pool)? {
+        return Ok(false);
+    }
+    let index = usize::try_from(transcript.selected_index).map_err(|_| "transcript index does not fit in usize")?;
+    let Some(selected) = pool.get(index) else { return Ok(false); };
+    if selected.modulus != transcript.selected_prime || selected.psi != transcript.selected_root { return Ok(false); }
+    let accepted = audit_negacyclic_product_mod_prime(a, b, candidate, selected.modulus, selected.psi)?;
+    Ok(accepted == transcript.accepted)
 }
 
 /// Find a deterministic exact-order root for an eligible prime.
