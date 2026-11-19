@@ -55,3 +55,18 @@ The reconstructed scale-and-round routines use explicit mathematical floor divis
 - Criterion also logged missing prior baseline sample files. The printed measurements are exploratory single-run observations, not controlled comparative results; host CPU and memory specifications were not retained.
 
 The new relinearization test validates the implementation's arithmetic for a deliberately constructed key satisfying the modeled gadget relation and its explicit nonzero error contribution. It does not validate key generation, sampler distributions, security, or production noisy-key behavior.
+
+
+## Current integrated verification: GitHub Actions run 64
+
+- Commit: `05efc0f71b4d6c87cc4136a4dd893e1da0935603`.
+- Workflow run: [run 64](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44436174308), triggered by `push`; completed successfully.
+- Independent Python audits: passed.
+- IEEEtran manuscript compilation: passed. The workflow uploaded `Paper1_IEEEtran_revised.pdf` and `Paper1_IEEEtran_revised.log` as artifact `paper1-ieeetran-build` (artifact ID 14487798801; expires 2026-12-03).
+- PDF inspection: 8-page US-letter output; visual inspection of all pages found no clipped columns, visibly overflowing equations, or broken tables. The LaTeX log contains no undefined citations/references and no overfull boxes; four underfull hbox notices remain, which are typographic warnings rather than compilation failures.
+- `cargo fmt --all`: passed.
+- `cargo test --release --lib`: 11 passed, 0 failed.
+- `cargo clippy --all-targets --all-features`: command exited successfully with lint warnings, including items after the test module and unnecessary casts; it is not warning-free.
+- Criterion commands completed and printed fresh estimates: AsymRed 4.8426–4.8613 ns; auxiliary-CRT negacyclic multiplication 76.162–76.260 ms; tensor scale-and-round 312.06–317.15 ms; relinearization 2.0397–2.1027 s. Criterion reported missing prior baseline sample files. These are exploratory single-run hosted-runner estimates, not controlled comparative results; host CPU and memory details were not retained.
+
+The PDF's visual presentation is suitable for continued content review, not yet a final submission-ready assessment. In particular, the manuscript itself transparently identifies the toy transcript/MITM results as finite diagnostics whose experiment scripts and raw logs are absent from this release. They remain non-reproducible and must either be supplied with inputs and logs or removed/reframed before external submission. The contribution's journal-level novelty also remains unestablished.
