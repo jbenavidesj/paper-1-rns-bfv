@@ -118,12 +118,20 @@ pub fn compute_audit_binding<F>(
     a: &[BigInt],
     b: &[BigInt],
     candidate: &[BigInt],
+    pool: &[AuditPrime],
     hash: F,
 ) -> Result<AuditBinding, String>
 where
     F: FnOnce(&[u8]) -> [u8; 32],
 {
-    let transcript = audit_statement_bytes(a, b, candidate)?;
+    validate_audit_prime_pool(pool)?;
+    let mut transcript = audit_statement_bytes(a, b, candidate)?;
+    transcript.extend_from_slice(b"\x00POOL\x00");
+    transcript.extend_from_slice(&(pool.len() as u64).to_be_bytes());
+    for item in pool {
+        transcript.extend_from_slice(&item.modulus.to_be_bytes());
+        transcript.extend_from_slice(&item.psi.to_be_bytes());
+    }
     Ok(AuditBinding(hash(&transcript)))
 }
 
@@ -147,7 +155,13 @@ where
     H: FnOnce(&[u8]) -> [u8; 32],
 {
     validate_audit_prime_pool(pool)?;
-    let transcript = audit_statement_bytes(a, b, candidate)?;
+    let mut transcript = audit_statement_bytes(a, b, candidate)?;
+    transcript.extend_from_slice(b"\x00POOL\x00");
+    transcript.extend_from_slice(&(pool.len() as u64).to_be_bytes());
+    for item in pool {
+        transcript.extend_from_slice(&item.modulus.to_be_bytes());
+        transcript.extend_from_slice(&item.psi.to_be_bytes());
+    }
     if hash(&transcript) != binding.0 {
         return Err("audit statement does not match its pre-challenge binding".into());
     }
