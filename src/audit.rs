@@ -8,6 +8,7 @@
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 use sha2::{Digest, Sha256};
+use getrandom::getrandom;
 
 use crate::{
     ciphertext_modulus, mul_mod_u64, negacyclic_ntt, pow_mod_u64, AUX_Q, N,
@@ -291,6 +292,31 @@ pub fn generate_audit_prime_pool(
         "search limit exhausted: found {} of {count} eligible audit primes",
         pool.len()
     ))
+}
+
+/// Obtain one uniformly distributed u64 word from the operating-system CSPRNG.
+pub fn os_csprng_u64() -> Result<u64, String> {
+    let mut bytes = [0u8; 8];
+    getrandom(&mut bytes).map_err(|error| format!("OS CSPRNG unavailable: {error}"))?;
+    Ok(u64::from_le_bytes(bytes))
+}
+
+/// Run a bound audit using operating-system randomness for the verifier challenge.
+///
+/// The statement and pool binding is checked before the OS CSPRNG is queried.
+/// This is a local reference implementation; a distributed protocol must ensure
+/// the verifier controls this randomness and the prover cannot influence it.
+pub fn audit_negacyclic_product_with_os_csprng(
+    a: &[BigInt],
+    b: &[BigInt],
+    candidate: &[BigInt],
+    binding: AuditBinding,
+    pool: &[AuditPrime],
+) -> Result<SampledAuditResult, String> {
+    audit_negacyclic_product_with_sha256_binding(
+        a, b, candidate, binding, pool,
+        || os_csprng_u64().expect("OS CSPRNG failure"),
+    )
 }
 
 /// Sample an index uniformly from a finite audit-prime pool using rejection sampling.
