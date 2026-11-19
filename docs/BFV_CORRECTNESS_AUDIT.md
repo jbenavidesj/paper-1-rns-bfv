@@ -83,6 +83,8 @@ Therefore
 
 ## Decoding check
 
+The decryption routine reduces the phase to its canonical residue modulo Q. This representative choice preserves the decoded plaintext: replacing an integer phase representative z by z-kQ changes tz/Q by the integer kt, which disappears after reduction modulo t. The nearest-integer argument therefore also applies when the centered integer lift of the phase is negative.
+
 The sufficient inequality checked by the script is
 
 [
