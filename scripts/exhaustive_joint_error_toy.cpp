@@ -52,7 +52,7 @@ void print_vec(const char* label, const Vec& value) {
         if (i) std::cout << ',';
         std::cout << value[i];
     }
-    std::cout << "]\\n";
+    std::cout << "]\n";
 }
 
 struct Witness {
@@ -63,11 +63,11 @@ struct Witness {
 int main(int argc, char** argv) {
     const int t = argc > 1 ? std::atoi(argv[1]) : 2;
     if (t < 2 || t >= Q) {
-        std::cerr << "Usage: " << argv[0] << " [t], with 2 <= t < 5\\n";
+        std::cerr << "Usage: " << argv[0] << " [t], with 2 <= t < 5\n";
         return 2;
     }
     if (2 * E >= Q) {
-        std::cerr << "The centered error representative would not be unique.\\n";
+        std::cerr << "The centered error representative would not be unique.\n";
         return 2;
     }
 
@@ -152,10 +152,10 @@ int main(int argc, char** argv) {
 
     std::cout << "Q=" << Q << " N=" << N << " t=" << t
               << " Delta=" << delta << " r=" << r
-              << " M=" << M << " E=" << E << " h=" << H << '\\n';
+              << " M=" << M << " E=" << E << " h=" << H << '\n';
     std::cout << "secrets=24 total=" << total << " feasible=" << feasible
               << " exhaustive_max=" << best
-              << " rectangular_bound=" << rectangular_bound << '\\n';
+              << " rectangular_bound=" << rectangular_bound << '\n';
     print_vec("s", witness.s);
     print_vec("c0", witness.c0);
     print_vec("c1", witness.c1);
