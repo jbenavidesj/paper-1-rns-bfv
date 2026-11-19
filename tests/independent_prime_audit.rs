@@ -204,3 +204,36 @@ fn statement_binding_rejects_a_substituted_prime_pool() {
     assert!(result.is_err());
     assert!(!requested_randomness, "pool substitution must be rejected before challenge sampling");
 }
+
+#[test]
+fn os_csprng_and_canonical_transcript_complete_the_audit_flow() {
+    use lattice_fhe_ppml::audit::{
+        audit_negacyclic_product_with_os_csprng, os_csprng_u64, sha256_audit_binding,
+        AuditTranscript, generate_audit_prime_pool,
+    };
+
+    // Smoke-test that the platform CSPRNG is available and returns a word.
+    let _entropy_word = os_csprng_u64().unwrap();
+
+    let (a, b) = sparse_inputs();
+    let candidate = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
+    let pool = generate_audit_prime_pool(AUDIT_PRIME_EXPERIMENTAL, 3, 512).unwrap();
+    let binding = sha256_audit_binding(&a, &b, &candidate, &pool).unwrap();
+
+    let result = audit_negacyclic_product_with_os_csprng(
+        &a, &b, &candidate, binding, &pool,
+    ).unwrap();
+    assert!(result.accepted);
+
+    let transcript = AuditTranscript::from_result(binding, pool.len(), result).unwrap();
+    assert_eq!(transcript.version, 1);
+    assert_eq!(transcript.pool_size, 3);
+    assert_eq!(transcript.selected_index as usize, result.prime_index);
+    assert_eq!(transcript.selected_prime, result.prime.modulus);
+    assert_eq!(transcript.selected_root, result.prime.psi);
+    assert!(transcript.accepted);
+
+    let encoded = transcript.to_bytes();
+    assert!(encoded.starts_with(b"RNS-BFV-AUDIT-TRANSCRIPT-v1"));
+    assert_eq!(encoded.len(), b"RNS-BFV-AUDIT-TRANSCRIPT-v1".len() + 4 + 32 + 8 * 4 + 1);
+}
