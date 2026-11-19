@@ -101,9 +101,9 @@ The eight-vertex-pair calculation gives:
 
 | Support bound \(h\) | \(\Phi_h\) | Rectangular \(R_h\) | Relative reduction |
 |---:|---:|---:|---:|
-| 2 | 5.6734972196544725 × 10⁰⁶⁶ | 7.4828590374464591 × 10⁰⁶⁶ | 24.1801% |
-| 5461 | 1.0265774263196584 × 10⁰⁶⁷ | 1.0267583625014376 × 10⁰⁶⁷ | 0.0176221% |
-| 8192 | 1.5398643871528328 × 10⁰⁶⁷ | 1.5400453233346120 × 10⁰⁶⁷ | 0.0117488% |
+| 2 | 5.6734972196544725 × 10^{66} | 7.4828590374464591 × 10^{66} | 24.1801% |
+| 5461 | 1.0265774263196584 × 10^{67} | 1.0267583625014376 × 10^{67} | 0.0176221% |
+| 8192 | 1.5398643871528328 × 10^{67} | 1.5400453233346120 × 10^{67} | 0.0117488% |
 
 The corresponding coefficientwise bounds are \(N\Phi_h\) and \(NR_h\). The script prints their exact integer values and a maximizing vertex pair. The \(h=8192\) row is the universal support bound when no stronger deterministic support guarantee is available. The smaller values of \(h\) are conditional illustrations; they must not be attributed to the implementation's sampler without separate sampler evidence.
 
