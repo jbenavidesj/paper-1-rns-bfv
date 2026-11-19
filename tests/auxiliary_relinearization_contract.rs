@@ -1,5 +1,5 @@
 use num_bigint::BigInt;
-use paper_1_rns_bfv::{
+use lattice_fhe_ppml::{
     bfv_relinearize_auxiliary, ciphertext_modulus, GADGET_LEVELS, N,
 };
 
