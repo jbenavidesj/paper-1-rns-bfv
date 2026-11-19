@@ -354,6 +354,22 @@ The information loss of this transformation can be stated exactly. Over \(R_Q\),
 \]
 Thus \(T\) discards exactly one \(R_Q\)-valued degree of freedom from each fourteen-component vector. Applied separately to the public mask vector \((a_j)\) and the public component vector \((b_j)\), the transformed transcript alone does not retain \(a_0\) or \(b_0\); either original component together with its transformed differences reconstructs the corresponding full vector. In particular, the adjacent-difference equations do not encode the original level-zero equation \(b_0+a_0s=s^2+e_0\). They cancel the common target but also discard this one equation's worth of transcript information. The transformation is therefore not an equivalent, information-preserving reformulation of the full transcript. It is a deterministic projection of it. When the original evaluation key is retained, the transformed values are computable from it and add no information beyond the original transcript.
 
+An information-preserving augmented representation is obtained by retaining the initial component together with all adjacent differences. Define
+\[
+\widetilde T(x_0,\ldots,x_{13})
+=(x_0,x_1-Bx_0,\ldots,x_{13}-Bx_{12}).
+\]
+This map is bijective over \(R_Q\). Its inverse is given recursively by \(x_0=w_0\) and \(x_{j+1}=w_{j+1}+Bx_j\) for \(0\leq j<13\). Equivalently, its \(14\times14\) matrix is lower triangular with unit diagonal, so its determinant is one in \(\mathbb Z_Q\). Applied separately to the public vectors \((a_j)\) and \((b_j)\), the augmented representation \((a_0,\Delta a_0,\ldots,\Delta a_{12})\) and \((b_0,\Delta b_0,\ldots,\Delta b_{12})\) reconstructs the complete public evaluation key. The initial relation \(b_0+a_0s=s^2+e_0\) is retained, while the remaining equations become the adjacent-difference relations. Thus the augmented representation is exactly equivalent to the original transcript; it is a change of coordinates, not a source of additional information.
+
+The error transformation is likewise invertible. For one coefficient, let \(w=(e_0,z_0,\ldots,z_{12})^T=Ae\), where \(z_j=e_{j+1}-Be_j\) and \(A\) is the unit lower-triangular matrix just described. Under the independent centered-binomial \(\eta=2\) model, \(\operatorname{Cov}(w)=AA^T\), which is positive definite and has determinant one. Its diagonal is \(1,B^2+1,\ldots,B^2+1\), and its first off-diagonals are all \(-B\), with all other entries zero. Positive definiteness follows from invertibility of \(A\); strict diagonal dominance does not hold for the first row and is not needed. The joint characteristic function is
+\[
+\phi_w(t)=\prod_{k=0}^{13}\cos^4(((A^Tt)_k)/2),
+\quad t\in\mathbb R^{14}.
+\]
+Consequently, adjoining the initial error coordinate restores the information discarded by the difference-only projection, but it does not make the transformed error coordinates independent.
+
+
+
 For any transcript generated according to this model, the transformation is deterministic post-processing of the public evaluation key: it provides an alternative cryptanalytic representation, not additional information-theoretic leakage. Neither the original related-target system nor the transformed correlated-error system has been shown to yield a practical attack or a security reduction. The distributional calculations in this section are conditional on independent uniform masks and the stated centered-binomial error model; they are algebraic consequences of that model, not empirical observations about a sampler implemented in this artifact.
 
 For one fixed polynomial coefficient, collect the fourteen original error coefficients in \(e=(e_0,\ldots,e_{13})^T\) and the thirteen adjacent differences in \(z=(e_1-Be_0,\ldots,e_{13}-Be_{12})^T=De\). Here \(D\in\mathbb Z^{13\times14}\) has entries \(D_{j,j}=-B\), \(D_{j,j+1}=1\), and zero elsewhere (indices start at zero). Under independent centered-binomial \(\eta=2\) coefficients, \(\operatorname{Cov}(e)=I_{14}\), so \(\operatorname{Cov}(z)=DD^T\). This matrix has diagonal \(B^2+1\), first off-diagonals \(-B\), and all other entries zero. Its endpoint diagonal-dominance margins are \(B^2+1-B\), while each interior margin is \(B^2+1-2B=(B-1)^2\); hence the minimum strict margin is \((B-1)^2>0\).
