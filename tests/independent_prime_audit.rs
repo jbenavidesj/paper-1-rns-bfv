@@ -209,7 +209,7 @@ fn statement_binding_rejects_a_substituted_prime_pool() {
 fn os_csprng_and_canonical_transcript_complete_the_audit_flow() {
     use lattice_fhe_ppml::audit::{
         audit_negacyclic_product_with_os_csprng, os_csprng_u64, sha256_audit_binding,
-        AuditTranscript, generate_audit_prime_pool,
+        AuditTranscript, generate_audit_prime_pool, verify_audit_transcript,
     };
 
     // Smoke-test that the platform CSPRNG is available and returns a word.
@@ -225,7 +225,7 @@ fn os_csprng_and_canonical_transcript_complete_the_audit_flow() {
     ).unwrap();
     assert!(result.accepted);
 
-    let transcript = AuditTranscript::from_result(binding, pool.len(), result).unwrap();
+    let transcript = AuditTranscript::from_result(binding, &pool, result).unwrap();
     assert_eq!(transcript.version, 1);
     assert_eq!(transcript.pool_size, 3);
     assert_eq!(transcript.selected_index as usize, result.prime_index);
@@ -236,4 +236,14 @@ fn os_csprng_and_canonical_transcript_complete_the_audit_flow() {
     let encoded = transcript.to_bytes();
     assert!(encoded.starts_with(b"RNS-BFV-AUDIT-TRANSCRIPT-v1"));
     assert_eq!(encoded.len(), b"RNS-BFV-AUDIT-TRANSCRIPT-v1".len() + 4 + 32 + 8 * 4 + 1);
+
+    assert!(verify_audit_transcript(&transcript, &a, &b, &candidate, &pool).unwrap());
+
+    let mut altered_transcript = transcript;
+    altered_transcript.selected_prime ^= 2;
+    assert!(!verify_audit_transcript(&altered_transcript, &a, &b, &candidate, &pool).unwrap());
+
+    let mut altered_candidate = candidate.clone();
+    altered_candidate[0] += 1;
+    assert!(!verify_audit_transcript(&transcript, &a, &b, &altered_candidate, &pool).unwrap());
 }
