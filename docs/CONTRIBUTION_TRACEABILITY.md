@@ -45,3 +45,8 @@ For the map \(T:R_Q^{14}\to R_Q^{13}\), \((Tx)_j=x_{j+1}-Bx_j\), the manuscript 
 ## Augmented adjacent-difference transcript representation
 
 The manuscript now distinguishes the difference-only projection from an information-preserving augmented change of coordinates. For each 14-component public vector, retain its level-zero component and the 13 adjacent differences. The resulting map is represented by a unit lower-triangular matrix over \(R_Q\), has determinant one, and is bijective; the inverse reconstructs each next component recursively. Applied to the error vector under the conditional independent centered-binomial \(\eta=2\) model, the covariance is \(AA^T\), positive definite with determinant one. In the coordinate order \((e_0,z_0,\ldots,z_{12})\), its diagonal is \(1,B^2+1,\ldots,B^2+1\), its first off-diagonal entries are \(-B\), and all other entries vanish. The augmented coordinates remain correlated. This is an exact coordinate change, not additional leakage or an attack result.
+
+
+## Sampler evidence correction
+
+The current repository scripts do not implement a random secret/error sampler or construct random evaluation-key transcripts. They audit deterministic arithmetic, parameter identities, CRT reconstruction, and integer correctness bounds. Accordingly, the manuscript no longer describes the uniform-on-five-point law as an executed Python sampler. Uniform and centered-binomial error laws are presented only as distinct conditional models. Support-based correctness claims remain conditional on the explicit support assumptions; no production sampler is implemented or statistically audited.
