@@ -41,3 +41,17 @@ The Criterion figures are a preliminary hosted-runner baseline only. CPU model a
 ## Additional mathematical correction
 
 The reconstructed scale-and-round routines use explicit mathematical floor division for negative exact integer lifts. Rust `BigInt` division truncates toward zero; using it directly would be incorrect for negative tensor coefficients. A regression test covers this behavior.
+
+
+## Current Rust verification: GitHub Actions run 50
+
+- Commit: `58eae5b50bfedc1b53c65001cf1209d087070cb4`.
+- Workflow run: [run 50](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44431606184), triggered by `push`; completed successfully.
+- `cargo fmt --all`: passed.
+- Independent Python audits: passed.
+- `cargo test --release --lib`: 11 passed, 0 failed. This includes `full_n8192_relinearization_with_nonzero_sparse_key_errors`, which uses a deterministic nontrivial secret and constructed evaluation-key errors with one sparse coefficient of magnitude two per gadget level.
+- `cargo clippy --all-targets --all-features`: exited successfully with lint warnings; not warning-free.
+- Criterion benchmark command completed and printed fresh estimates: AsymRed 5.4990--5.5355 ns; auxiliary-CRT negacyclic multiplication 78.978--79.746 ms; tensor scale-and-round 319.48--321.84 ms; relinearization 2.1256--2.1370 s.
+- Criterion also logged missing prior baseline sample files. The printed measurements are exploratory single-run observations, not controlled comparative results; host CPU and memory specifications were not retained.
+
+The new relinearization test validates the implementation's arithmetic for a deliberately constructed key satisfying the modeled gadget relation and its explicit nonzero error contribution. It does not validate key generation, sampler distributions, security, or production noisy-key behavior.
