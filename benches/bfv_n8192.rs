@@ -1,5 +1,8 @@
 use num_bigint::BigInt;
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use lattice_fhe_ppml::audit::{
+    audit_negacyclic_product_mod_prime, AUDIT_PRIME_EXPERIMENTAL, AUDIT_PSI_EXPERIMENTAL,
+};
 use lattice_fhe_ppml::{
     bfv_relinearize_auxiliary, bfv_tensor_scale_round_auxiliary,
     ciphertext_modulus, GADGET_BASE, GADGET_LEVELS, N, T,
@@ -16,6 +19,23 @@ fn inputs() -> (Vec<BigInt>, Vec<BigInt>, Vec<BigInt>, Vec<BigInt>) {
 fn bench_bfv_n8192(c: &mut Criterion) {
     let q = ciphertext_modulus();
     let (a, b, c0, c1) = inputs();
+
+    // Prepare a valid candidate outside the timed region. The measured audit
+    // includes parameter validation, residue conversion, three NTTs and checks.
+    let audit_candidate =
+        lattice_fhe_ppml::poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
+    c.bench_function("independent_prime_audit_n8192", |bencher| {
+        bencher.iter(|| {
+            audit_negacyclic_product_mod_prime(
+                black_box(&a),
+                black_box(&b),
+                black_box(&audit_candidate),
+                AUDIT_PRIME_EXPERIMENTAL,
+                AUDIT_PSI_EXPERIMENTAL,
+            )
+            .unwrap()
+        })
+    });
     c.bench_function("negacyclic_mul_auxiliary_crt_n8192", |bencher| {
         bencher.iter(|| {
             lattice_fhe_ppml::poly_negacyclic_mul_auxiliary_crt(
