@@ -313,10 +313,38 @@ pub fn audit_negacyclic_product_with_os_csprng(
     binding: AuditBinding,
     pool: &[AuditPrime],
 ) -> Result<SampledAuditResult, String> {
-    audit_negacyclic_product_with_sha256_binding(
-        a, b, candidate, binding, pool,
-        || os_csprng_u64().expect("OS CSPRNG failure"),
-    )
+    validate_audit_prime_pool(pool)?;
+    let expected = sha256_audit_binding(a, b, candidate, pool)?;
+    if expected != binding {
+        return Err("audit statement does not match its pre-challenge binding".into());
+    }
+    let prime_index = sample_audit_prime_index_fallible(pool.len(), os_csprng_u64)?;
+    let prime = pool[prime_index];
+    let accepted =
+        audit_negacyclic_product_mod_prime(a, b, candidate, prime.modulus, prime.psi)?;
+    Ok(SampledAuditResult { prime_index, prime, accepted })
+}
+
+/// Fallible variant of unbiased rejection sampling, used with system entropy.
+pub fn sample_audit_prime_index_fallible<F>(
+    pool_len: usize,
+    mut next_u64: F,
+) -> Result<usize, String>
+where
+    F: FnMut() -> Result<u64, String>,
+{
+    let modulus = u64::try_from(pool_len)
+        .map_err(|_| "audit prime pool length does not fit in u64")?;
+    if modulus == 0 {
+        return Err("audit prime pool must not be empty".into());
+    }
+    let threshold = 0u64.wrapping_sub(modulus) % modulus;
+    loop {
+        let word = next_u64()?;
+        if word >= threshold {
+            return Ok((word % modulus) as usize);
+        }
+    }
 }
 
 /// Sample an index uniformly from a finite audit-prime pool using rejection sampling.
