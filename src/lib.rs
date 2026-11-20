@@ -520,6 +520,19 @@ mod tests {
                 .map(|i| mod_q(&gadget_s2[i] - &as_product[i] + &error[i], &q))
                 .collect();
 
+            // Independent per-level phase identity: this isolates the
+            // auxiliary CRT products from gadget decomposition and accumulation.
+            let p0 = poly_negacyclic_mul_auxiliary_crt(&digits, &b).unwrap();
+            let p1 = poly_negacyclic_mul_auxiliary_crt(&digits, &a).unwrap();
+            let p1s = mul_sparse(&p1, &secret_terms);
+            let lhs: Vec<BigInt> = p0.iter().zip(p1s.iter())
+                .map(|(x,y)| mod_q(x+y, &q)).collect();
+            let mut relation_terms = secret_square_terms.iter()
+                .map(|(k,v)| (*k, v * base.pow(j as u32))).collect::<Vec<_>>();
+            relation_terms.extend(e_terms.iter().cloned());
+            let rhs = mul_sparse(&digits, &relation_terms);
+            assert_eq!(lhs, rhs, "per-level evaluation-key phase identity failed at level {j}");
+
             let digit_error = mul_sparse(&digits, &e_terms);
             for i in 0..N { expected_error[i] = mod_q(&expected_error[i] + &digit_error[i], &q); }
             eval_key.push((b, a));
