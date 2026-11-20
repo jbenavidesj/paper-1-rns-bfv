@@ -293,6 +293,45 @@ Performance & Criterion measurements from hosted CI runs with disclosed operatio
 \end{tabularx}
 \end{table*}
 
+\section{Experimental protocol and acceptance criteria}\label{experimental-protocol}
+
+The validation strategy is organized as a sequence of independently interpretable checks rather than a single end-to-end pass/fail result. Each layer has a defined input, an observable acceptance condition, and a restricted conclusion. This separation prevents a successful arithmetic test from being interpreted as evidence for a cryptographic security property, and prevents a benchmark completion from being interpreted as a performance comparison.
+
+\begin{table*}[t]
+\centering
+\caption{Experimental layers, inputs, acceptance conditions, and permitted conclusions.}
+\label{tab:experimental-protocol}
+\begin{tabularx}{\textwidth}{@{}p{0.15\textwidth}p{0.24\textwidth}p{0.30\textwidth}X@{}}
+\toprule
+Layer & Input under test & Acceptance condition & Permitted conclusion \\
+\midrule
+Parameter audit & Configured ciphertext and auxiliary moduli, roots, and degree. & Primality, pairwise coprimality, required congruences, and exact root orders pass independent checks. & The reconstructed parameter instance satisfies the enumerated algebraic constraints. \\
+Integer arithmetic & Dense and sparse polynomial inputs, including the $N=8192$ reconstruction case. & Auxiliary-CRT output agrees with independent modular lanes and the available signed-integer oracle; corrupted candidates fail the audit. & The tested exact-lift arithmetic paths agree on the tested instances. \\
+BFV correctness & Canonical coefficient lifts, caller-supplied samples, gadget digits, and bounded evaluation-key errors. & The phase identity holds and the computed conservative error bound satisfies the nearest-integer decoding inequality. & One multiplication followed by relinearization meets the stated sufficient bound under its explicit assumptions. \\
+Probabilistic audit & Fixed candidate, validated ordered prime pool, statement binding, and challenge source. & Pool and binding validation precede challenge use; correct candidates pass and tested corruptions fail; transcript replay is consistent. & The local implementation exercises the conditional finite-pool protocol on small pools. \\
+Performance & Fixed dense input pair and the corresponding exact candidate. & Criterion completes each named kernel and reports its estimate and interval. & The recorded run supplies exploratory timings for those kernels only. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Inputs, controls, and failure handling}
+
+The arithmetic experiments use deterministic inputs so that failures can be reproduced and compared across independent implementations. The dense $N=8192$ centered-CRT case uses bounded small coefficients and is checked against the four ciphertext-modulus NTT lanes; sparse cases provide a separate signed-integer oracle. These controls are complementary: agreement among modular lanes checks residue consistency, while the integer oracle checks the signed negacyclic convention on selected sparse instances. Neither form of testing alone proves correctness for every possible input.
+
+The BFV phase experiment fixes the secret and gadget digits and introduces a controlled nonzero evaluation-key error. It checks the phase equation against the explicitly accumulated error contribution, then compares the resulting conservative error bound with the decoding threshold. The experiment is deliberately deterministic and does not sample a production key distribution. Its role is to test the algebraic bookkeeping and the stated support assumptions, not to estimate a failure probability for deployed keys.
+
+For the independent-prime audit, the candidate and ordered pool are bound before the challenge source is invoked. Tests cover reproducible pool generation, rejection of duplicate or invalid pool entries, unbiased index mapping at a rejection boundary, rejection of a changed statement or substituted pool before randomness is requested, correct-product acceptance, corrupted-product rejection, and transcript serialization and replay. The pool tests are intentionally small. They validate control flow and boundary handling, not the construction, availability, or operational management of a million-prime pool. The theorem's uniform-challenge hypothesis remains a protocol condition that a deployment must enforce.
+
+A test failure is therefore localized by layer. A parameter failure invalidates the affected parameter claim; a disagreement between arithmetic paths blocks the exact-lift claim; a failed phase identity or decoding inequality blocks the stated one-operation correctness claim; and a binding, sampling, or replay failure blocks the corresponding local audit-protocol claim. A passing layer does not waive a failed or untested assumption in another layer.
+
+\subsection{Reproduction sequence and recorded outputs}
+
+The repository's continuous-integration workflow executes the independent Python audits and small exhaustive experiments before compiling the IEEEtran manuscript and supplement, then formats and tests the Rust crate, runs Clippy, and executes the $N=8192$, AsymRed, and verifier-comparison benchmarks. The Python checks cover reconstructed parameters, the caller-sample API, auxiliary-CRT reconstruction, the BFV support bound, and the support-conditioned joint-error calculation. The Rust integration tests separately exercise signed lifts, relinearization contracts, centered-lift identities, gadget boundaries, and the independent-prime audit.
+
+For a local reproduction, the corresponding commands are exposed in the repository's validation script and documentation; the principal checks can also be invoked individually with the Python audit scripts and \texttt{cargo test --release}. The benchmark command is \texttt{cargo bench --bench bfv\_n8192 --bench asymred --bench giorgi\_compare}. A reproduction record should retain the commit identifier, toolchain versions, complete command output, benchmark raw data, and host CPU and memory details. The hosted run used for the current manuscript did not retain all host specifications or Criterion raw samples, so its timing estimates cannot be independently reconstructed as a controlled performance study.
+
+The successful validation run 231 establishes that the workflow completed its configured checks for the source revision identified in the repository history: 13 library tests and 20 integration tests passed, formatting completed, Clippy exited successfully with warnings, and the benchmark commands completed. It does not establish that the benchmark host was fully characterized, that the large illustrative challenge pool was generated, or that the distributed post-commit protocol was deployed. These distinctions are retained in the evidence map and in the limitations below.
+
 \hypertarget{transcript-analysis-scope}{%
 \section{Transcript-analysis scope and reproducibility}\label{transcript-analysis-scope}}
 
