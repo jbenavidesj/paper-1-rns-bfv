@@ -498,6 +498,8 @@ mod tests {
 
         let mut eval_key = Vec::with_capacity(GADGET_LEVELS);
         let mut expected_error = vec![BigInt::zero(); N];
+        let mut accumulated_p0 = vec![BigInt::zero(); N];
+        let mut accumulated_p1 = vec![BigInt::zero(); N];
         let mut residual = c2.clone();
         for j in 0..GADGET_LEVELS {
             let digits: Vec<BigInt> = residual.iter().map(|x| x % &base).collect();
@@ -524,19 +526,10 @@ mod tests {
             // auxiliary CRT products from gadget decomposition and accumulation.
             let p0 = poly_negacyclic_mul_auxiliary_crt(&digits, &b).unwrap();
             let p1 = poly_negacyclic_mul_auxiliary_crt(&digits, &a).unwrap();
-            let p1s = mul_sparse(&p1, &secret_terms);
-            let lhs: Vec<BigInt> = p0.iter().zip(p1s.iter())
-                .map(|(x,y)| mod_q(x+y, &q)).collect();
-            let mut relation_terms = secret_square_terms.iter()
-                .map(|(k,v)| (*k, v * base.pow(j as u32))).collect::<Vec<_>>();
-            relation_terms.extend(e_terms.iter().cloned());
-            let rhs = mul_sparse(&digits, &relation_terms);
-            assert_eq!(lhs, rhs, "per-level evaluation-key phase identity failed at level {j}");
-
-            // Independent per-level phase identity: isolate the key relation
-            // and auxiliary CRT products before testing full accumulation.
-            let p0 = poly_negacyclic_mul_auxiliary_crt(&digits, &b).unwrap();
-            let p1 = poly_negacyclic_mul_auxiliary_crt(&digits, &a).unwrap();
+            for i in 0..N {
+                accumulated_p0[i] = mod_q(&accumulated_p0[i] + &p0[i], &q);
+                accumulated_p1[i] = mod_q(&accumulated_p1[i] + &p1[i], &q);
+            }
             let p1s = mul_sparse(&p1, &secret_terms);
             let lhs: Vec<BigInt> = p0.iter().zip(p1s.iter())
                 .map(|(x,y)| mod_q(x+y, &q)).collect();
@@ -553,6 +546,12 @@ mod tests {
         assert!(residual.iter().all(BigInt::is_zero));
 
         let (r0, r1) = bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
+        let expected_r0: Vec<BigInt> = accumulated_p0.iter()
+            .map(|x| mod_q(-x.clone(), &q)).collect();
+        let expected_r1: Vec<BigInt> = accumulated_p1.iter()
+            .map(|x| mod_q(-x.clone(), &q)).collect();
+        assert_eq!(r0, expected_r0, "accumulated relinearization c0 differs from per-level products");
+        assert_eq!(r1, expected_r1, "accumulated relinearization c1 differs from per-level products");
         let r1s = mul_sparse(&r1, &secret_terms);
         let phase = (0..N).map(|i| mod_q(&r0[i] + &r1s[i], &q)).collect::<Vec<_>>();
         let expected = (0..N).map(|i| mod_q(-expected_error[i].clone(), &q)).collect::<Vec<_>>();
