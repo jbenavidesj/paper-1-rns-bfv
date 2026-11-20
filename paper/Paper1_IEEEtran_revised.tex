@@ -209,9 +209,11 @@ We analyze the caller-sample BigInt reference path with canonical coefficient li
 \subsection{Fresh ciphertext phase and lift quotient}
 For the implemented convention,
 \[
-b_{\rm pk}=e_{\rm pk}-a_{\rm pk}s,\quad
-c_0=b_{\rm pk}u+e_1+\Delta m,\quad
-c_1=a_{\rm pk}u+e_2\pmod Q.
+\begin{aligned}
+b_{\rm pk}&=e_{\rm pk}-a_{\rm pk}s,\\
+c_0&=b_{\rm pk}u+e_1+\Delta m,\\
+c_1&=a_{\rm pk}u+e_2\pmod Q.
+\end{aligned}
 \]
 It follows that $c_0+c_1s\equiv\Delta m+e\pmod Q$, where
 $e=e_{\rm pk}u+e_1+e_2s$. Since $\|s\|_1,\|u\|_1\le N$,
@@ -297,8 +299,10 @@ The accompanying audit script checks the integer ceilings and aggregate; the pha
 \subsection{Additive gadget relinearization and decoding}
 The evaluation-key convention is
 \[
-b_j+a_js=B^js^2+\epsilon_j\pmod Q,\qquad
-0\le j<L,\quad \|\epsilon_j\|_\infty\le2.
+\begin{aligned}
+b_j+a_js&=B^js^2+\epsilon_j\pmod Q,\\
+0&\le j<L,\qquad \|\epsilon_j\|_\infty\le2.
+\end{aligned}
 \]
 With $B=2^{16}$ and $L=14$, $B^L>Q$. Thus each canonical coefficient of $c_2$ has a complete base-$B$ expansion
 $c_2=\sum_{j=0}^{L-1}d_jB^j$, with $0\le d_j<B$ coefficientwise. Adding the digit-weighted key components to the tensor components contributes $c_2s^2$ to the phase and leaves the positive residual
