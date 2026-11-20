@@ -24,3 +24,7 @@ harness = false
 [[bench]]
 name = "asymred"
 harness = false
+
+[[bench]]
+name = "giorgi_compare"
+harness = false
