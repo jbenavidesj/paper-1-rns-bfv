@@ -11,11 +11,11 @@
 \usepackage{microtype}
 
 \hypersetup{
-  pdftitle={Supplementary Mathematical Material for an Experimental RNS-BFV Implementation},
+  pdftitle={Appendices to an Experimental RNS-BFV Implementation},
   pdfauthor={Juan Benavides J.}
 }
 
-\title{Supplementary Mathematical Material for\\
+\title{Appendices to\\
 An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication and Reproducible Correctness Audits}
 \author{Juan Benavides J.}
 
@@ -23,9 +23,10 @@ An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication an
 \maketitle
 
 \begin{abstract}
-This separate supplement collects the detailed divisor-counting argument for the independent-prime negacyclic-product audit and the parameter-specific correctness derivation for one BFV multiplication followed by gadget relinearization. All conclusions remain conditional on the canonical-lift, bounded-support, fixed-candidate, and challenge-selection assumptions stated below. This supplement does not add a production security claim or an arbitrary-depth correctness theorem.
+These appendices collect the detailed divisor-counting argument for the independent-prime negacyclic-product audit and the parameter-specific correctness derivation for one BFV multiplication followed by gadget relinearization. All conclusions remain conditional on the canonical-lift, bounded-support, fixed-candidate, and challenge-selection assumptions stated below. This supplement does not add a production security claim or an arbitrary-depth correctness theorem.
 \end{abstract}
 
+\appendices
 \section{Detailed independent-prime verification argument}
 The notation and implementation setting are those of the accompanying main paper. In particular, the polynomial modulus is $X^N+1$, the inputs are canonical coefficient vectors in $[0,Q)^N$, and the auxiliary NTT/CRT producer is distinct from the independent audit-prime set.
 
