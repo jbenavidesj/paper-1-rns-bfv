@@ -155,7 +155,7 @@ Independent verification & Compute the full negacyclic product modulo the select
 The first and fourth stages deliberately use different arithmetic paths. The producer's auxiliary basis is chosen to reconstruct exact signed integer coefficients; the verifier's challenge prime is selected outside that basis and checks the complete candidate modulo an independent field. The soundness argument therefore concerns a fixed integer coefficient error, rather than agreement between two executions that share the same reconstruction basis. The transcript records the statement/pool binding, selected challenge, and verification result so that a local execution can be replayed. Replay consistency is evidence of faithful record handling; it is not a substitute for verifier-controlled challenge generation in a multi-party deployment.
 
 \hypertarget{independent-prime-audit}{%
-\section{Independent-prime audit of exact negacyclic products}\label{independent-prime-audit}
+\section{Independent-prime audit of exact negacyclic products}\label{independent-prime-audit}}
 
 The auxiliary-CRT producer reconstructs the exact integer negacyclic product from its nine-prime basis. We add a separate audit that checks a complete, bound-checked candidate without repeating that reconstruction. For canonical inputs $a,b\in[0,Q)^N$, each exact product coefficient satisfies
 \[
