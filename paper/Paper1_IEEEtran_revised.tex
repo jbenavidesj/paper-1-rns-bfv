@@ -132,250 +132,59 @@ The source package contains modular arithmetic, negacyclic polynomial operations
 The tensor-multiplication routine is a correctness reference. Each ciphertext component is used through its canonical coefficient representative in \( [0,Q) \). The Rust source defines a nine-prime auxiliary NTT/CRT reference path. For each of the four tensor products $c_0d_0$, $c_0d_1$, $c_1d_0$, and $c_1d_1$, the implementation transforms the canonical coefficient representatives in the nine auxiliary lanes, performs pointwise multiplication, and reconstructs the signed integer coefficients by centered CRT. It then adds the two middle cross-products as exact integers and applies coefficientwise $t/Q$ scale-and-round. The auxiliary modulus product $P$ is 477 bits and exceeds $2N(Q-1)^2$, which is twice the coefficient bound for each individual product of two canonical input polynomials. The code checks this uniqueness condition at runtime. It does not reconstruct the combined middle component in a $QP$ basis; rather, it reconstructs the two cross-products separately before adding them. The Python audit performs a dense deterministic $N=8192$ reconstruction with bounded small coefficients and checks its residues against all four ciphertext-modulus NTT lanes, as well as a sparse signed-integer oracle. Historical GitHub Actions run 50 compiled and executed an earlier Rust test suite (11 passed); the later run 201 passed all 13 library tests and 20 integration tests, including the signed-lift and independent-prime audit suites. In addition to the earlier zero-error phase-identity test with $s=1$, the suite includes a deterministic $N=8192$ test with secret $s=1+X^3$, dense gadget digits, and one nonzero sparse error coefficient of magnitude two per evaluation-key level. It verifies the phase against the explicitly accumulated key-error contribution and checks the centered accumulated error against the stated conservative bound. This is a constructed arithmetic test, not production key generation, a sampled noisy-key distribution, or an end-to-end encrypted workload. This path preserves the quotient information needed by BFV multiplication and avoids reducing a tensor component modulo $Q$ too early.
 
 \hypertarget{independent-prime-audit}{%
-\section{Independent-prime audit of exact negacyclic products}\label{independent-prime-audit}}
+\section{Independent-prime audit of exact negacyclic products}\label{independent-prime-audit}
 
-The auxiliary-CRT producer reconstructs an exact integer negacyclic product from its nine-prime basis. To check a complete candidate without repeating that reconstruction, we add a separate modular audit using a prime outside the producer's \texttt{AUX\_Q} set. The audit receives canonical input vectors $a,b\in[0,Q)^N$ and a candidate vector $c\in\mathbb Z^N$. It enforces the candidate coefficient bound derived below, validates the audit modulus as prime, verifies that its root has exact order $2N$, computes the negacyclic product modulo that prime by NTT, and compares every candidate coefficient modulo the same prime. The audit neither reconstructs the exact product nor chooses its own challenge prime.
-
-For each coefficient of the exact integer product,
+The auxiliary-CRT producer reconstructs the exact integer negacyclic product from its nine-prime basis. We add a separate audit that checks a complete, bound-checked candidate without repeating that reconstruction. For canonical inputs $a,b\in[0,Q)^N$, each exact product coefficient satisfies
 \[
 c_k^*=\sum_{i+j=k}a_i b_j-\sum_{i+j=k+N}a_i b_j,
+\qquad |c_k^*|\le B:=N(Q-1)^2.
 \]
-where both sums range over $0\le i,j<N$. They contain $k+1$ and $N-1-k$ terms, respectively, so
-\[
-|c_k^*|\le N(Q-1)^2=:B.
-\]
-The verifier also requires $|c_k|\le B$. If $c\ne c^*$, some coefficient error $d_{k_0}=c_{k_0}-c_{k_0}^*$ is nonzero and satisfies
-\[
-0<|d_{k_0}|\le2B=2N(Q-1)^2<2^{450},
-\]
-for the configured $N=8192$ and $Q$.
+The verifier also requires $|c_k|\le B$ for every candidate coefficient.
 
-\textbf{Lemma 1 (large-prime divisor bound).} A nonzero integer $d$ with $|d|<2^{450}$ is divisible by at most seven distinct primes greater than or equal to $2^{63}$. If eight such distinct primes divided $d$, their product would divide $|d|$ and be at least $2^{504}$, contradicting $|d|<2^{450}$.
-
-\textbf{Theorem 1 (finite-pool false-acceptance bound).} Let $\mathcal P$ be a fixed pool of $M$ distinct primes $r$ satisfying $2^{63}\le r<2^{64}$, $r\equiv1\pmod{2N}$, and $r\notin\texttt{AUX\_Q}$. For each prime, let $\psi_r$ have exact multiplicative order $2N$ modulo $r$. Fix the canonical inputs and the complete candidate vector, with $|c_k|\le B$, before sampling. If one prime is selected uniformly from $\mathcal P$ independently of the fixed candidate, then an incorrect candidate is accepted with probability at most
+\textbf{Theorem 1 (finite-pool soundness).} Let $\mathcal P$ be a fixed pool of $M$ distinct primes $r$ with $2^{63}\le r<2^{64}$, $r\equiv1\pmod{2N}$, and outside the producer's auxiliary-prime set. Suppose the candidate is fixed and bound to the statement before a prime is selected uniformly and independently from $\mathcal P$. Then an incorrect candidate is accepted with probability at most
 \[
 \Pr[\mathrm{false\ acceptance}]\le\min\left(1,\frac{7}{M}\right).
 \]
-Indeed, choose one nonzero coefficient error $d_{k_0}$. Modular acceptance implies $r\mid d_{k_0}$, and the lemma shows that at most seven pool primes can divide this fixed error. Uniform selection among $M$ distinct primes gives the bound.
+Indeed, a nonzero coefficient error has magnitude at most $2B<2^{450}$ for the configured parameters. It can therefore be divisible by at most seven distinct primes of size at least $2^{63}$; modular acceptance requires the selected prime to divide that fixed error.
 
-The NTT computation is over $\mathbb F_r[X]/(X^N+1)$. Since $N=2^{13}$, the checks $\psi_r^N\equiv-1\pmod r$ and $\psi_r^{2N}\equiv1\pmod r$ establish exact order $2N$; primality is checked separately. The theorem is conditional on a fixed finite pool and unbiased uniform selection after the candidate is bound to a commitment. A binding commitment need not conceal the candidate; it must prevent replacement after the challenge is known. For at most $K$ attempts, each with a separately fixed candidate and a fresh independent uniform challenge, the union bound is $\min(1,7K/M)$. Challenge grinding, biased selection, post-challenge candidate replacement, and unbounded retries are outside this guarantee.
+The implementation validates primality and an exact-order-$2N$ root, performs a full-vector negacyclic NTT comparison, and binds the statement and ordered pool using SHA-256. It samples with unbiased operating-system randomness and records a replay-checkable transcript. Tests exercise small pools, not the illustrative $M=2^{20}$ pool. The guarantee is conditional: the verifier must enforce post-commit challenge selection and prevent candidate replacement, biased challenges, or unbounded retries. The local reference flow is not a distributed commit--challenge protocol and does not establish BFV semantic security.
 
-For illustration, a hypothetical pool of $M=2^{20}$ distinct eligible primes gives $7/M\approx6.67572\times10^{-6}$. This large pool has not been generated or validated in the repository. The current prototype implements bounded deterministic pool generation and validation, SHA-256 binding of the statement and ordered pool, unbiased rejection sampling backed by the operating-system CSPRNG, and transcript serialization with replay verification. End-to-end tests exercise small pools, not a pool of size $2^{20}$. This is a local reference flow rather than a distributed commit--challenge protocol; a deployment must ensure verifier-controlled randomness and prevent candidate replacement after commitment. Excluding the producer's auxiliary primes is a design-independence condition, not a requirement of the divisor-counting argument itself. The result concerns exact integer negacyclic-product verification under the stated bounds, not BFV semantic security, key-generation correctness, or general verifiable-FHE security.
+At $N=8192$, the audit benchmark includes prime/root validation, residue conversion, two forward NTTs, pointwise multiplication, inverse NTT, and coefficient comparison; candidate production is outside the timed region. The complete divisor argument and protocol qualifications are given in the separate supplementary material.
 
-The audit benchmark at $N=8192$ measures prime/root validation, residue conversion, two forward NTTs, pointwise multiplication, inverse NTT, and coefficient comparison; candidate production is outside the timed region. The hosted-runner timing is exploratory and is not a controlled comparison with an alternative BFV implementation.
+\section{Correctness bound for one multiplication and relinearization}\label{correctness-argument-for-one-multiplication-and-relinearization}
 
-\hypertarget{correctness-argument-for-one-multiplication-and-relinearization}{%
-\section{Correctness argument for one multiplication and relinearization}\label{correctness-argument-for-one-multiplication-and-relinearization}}
+We analyze the caller-sample BigInt reference path using canonical coefficient lifts in $[0,Q)$ and negacyclic arithmetic in $\mathbb Z[X]/(X^N+1)$. The result is conditional on the stated deterministic support assumptions: ternary secret and ephemeral polynomials, phase-error coefficients bounded in magnitude by two, plaintext coefficients bounded by $M=32768$, and evaluation-key errors bounded by two. The API accepts these samples and evaluation-key pairs; it does not generate or validate production distributions.
 
-The argument uses the canonical coefficient lifts in \([0,Q)\) used by the BigInt reference path. All polynomial products are negacyclic in \(\mathbb Z[X]/(X^N+1)\), unless a modular congruence is stated. Write \(\|f\|_\infty\) for the largest absolute coefficient and \(\|f\|_1\) for the sum of absolute coefficient values. We use
+For the configured $N=8192$ parameters, the fresh phase error is bounded by
 \[
-\|fg\|_\infty\le\|f\|_\infty\|g\|_1.
+\|e\|_\infty\le 4N+2=32770.
 \]
-
-\subsection{Fresh phase error and canonical-lift quotient}
-
-The caller-sample API uses
+The canonical-lift quotient is bounded by $K=8194$. For a single multiplication, the coefficientwise plaintext-wrap and rounding analysis gives
 \[
-\begin{aligned}
-b_{\rm pk}&=e_{\rm pk}-a_{\rm pk}s\pmod Q,\\
-c_0&=b_{\rm pk}u+e_1+\Delta m,\\
-c_1&=a_{\rm pk}u+e_2\pmod Q.
-\end{aligned}
+\|E_{\rm mult}\|_\infty
+\le 299510381928409661.
+\]
+With gadget base $2^{16}$ and $L=14$ digits, the modeled relinearization residual satisfies
+\[
+\|E_{\rm ks}\|_\infty
+\le 2LN(2^{16}-1)=15032156160.
 \]
 Consequently,
 \[
-c_0+c_1s\equiv\Delta m+e_{\rm pk}u+e_1+e_2s\pmod Q.
+E_{\rm total}=299510396960565821.
 \]
-Assume \(s,u\) are ternary, so \(\|s\|_1,\|u\|_1\le N\), and each coefficient of \(e_{\rm pk},e_1,e_2\) has absolute value at most two. The phase error \(e=e_{\rm pk}u+e_1+e_2s\) then satisfies
+A sufficient nearest-integer decoding condition is
 \[
-\|e\|_\infty\le2N+2+2N=4N+2=32770=:E.
+tE_{\rm total}+rM<Q/2,
 \]
-This is a deterministic support bound conditional on the hypotheses. The Rust API accepts caller-supplied samples and does not implement or validate a production sampler.
+which holds for the configured values:
+\[
+19629012885604685408829<Q/2.
+\]
+Thus the reference arithmetic satisfies the stated one-multiplication-plus-relinearization decoding bound under these support and lift hypotheses.
 
-For canonical \(c_0,c_1\in[0,Q)\), write the integer phase equation
-\[
-c_0+c_1s=\Delta m+e+Qk.
-\]
-Since \(\|c_0+c_1s\|_\infty\le(N+1)(Q-1)\), and \(\|m\|_\infty\le M=32768\),
-\[
-Q\|k\|_\infty\le(N+1)(Q-1)+\Delta M+E.
-\]
-Thus
-\[
-\|k\|_\infty\le
-\left\lceil\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rceil
-=8194=:K.
-\]
-This quotient bound depends on the canonical-lift convention.
+The result is parameter-specific; it is not an arbitrary-depth theorem, a sampler audit, a production-key validation, or a security estimate. The full phase expansion, quotient derivation, rounding-residual accounting, gadget decomposition, and exact integer recomputation are provided in the separate supplementary material and the repository audit script. Independent mathematical review remains necessary before submission.
 
-\subsection{Plaintext wrap and multiplication identity}
-
-For two input ciphertexts, write
-\[
-c_0+c_1s=\Delta m_1+e_1+Qk_1,\qquad
-d_0+d_1s=\Delta m_2+e_2+Qk_2,
-\]
-with \(\|e_i\|_\infty\le E\) and \(\|k_i\|_\infty\le K\). Here \(e_i\) are complete phase-error polynomials. Let
-\[
-P=m_1m_2=m_{12}+tH,
-\]
-where \(m_{12}\) is the coefficientwise centered representative modulo \(t\). Since \(\|P\|_\infty\le NM^2\) and \(\|m_{12}\|_\infty\le M\),
-\[
-\|H\|_\infty\le H_{\max}
-=\left\lceil\frac{NM^2+M}{t}\right\rceil=134215681.
-\]
-
-The integer tensor components and their scaled values are
-\[
-\begin{aligned}
-U_0&=c_0d_0,\qquad U_1=c_0d_1+c_1d_0,\\
-U_2&=c_1d_1,\qquad
-v_j=\operatorname{round}(tU_j/Q)\pmod Q.
-\end{aligned}
-\]
-Let \(r=Q-t\Delta=2539\). Define the coefficientwise rounding residual polynomials by
-\[
-\rho_j=\left\lfloor\frac{tU_j+Q/2}{Q}\right\rfloor-\frac{tU_j}{Q}.
-\]
-This is the coefficientwise nearest-integer rule used by the implementation
-(ties are rounded toward \(+\infty\)); hence
-\(-1/2\le\rho_j<1/2\) coefficientwise. Set
-\(\rho(s)=\rho_0+\rho_1s+\rho_2s^2\). Expanding the integer phase product
-and using \(t\Delta=Q-r\) gives
-\[
-\begin{aligned}
-\frac{t}{Q}(c_0+c_1s)(d_0+d_1s)
-={}&\frac{t\Delta^2}{Q}P\\
-&+\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
-+\frac{t}{Q}e_1e_2\\
-&+t\Delta(m_1k_2+m_2k_1)\\
-&+t(e_1k_2+e_2k_1)+tQk_1k_2.
-\end{aligned}
-\]
-The last term is divisible by \(Q\). Since \(P=m_{12}+tH\) and
-\(t\Delta=Q-r\), the first term satisfies
-\[
-\frac{t\Delta^2}{Q}P
-=\Delta P-\frac{\Delta r}{Q}P
-\equiv\Delta m_{12}-rH-\frac{\Delta r}{Q}P\pmod Q.
-\]
-Also \(t\Delta(m_1k_2+m_2k_1)\equiv
--r(m_1k_2+m_2k_1)\pmod Q\). Adding the rounding residual
-\(\rho(s)\) therefore gives
-\[
-v_0+v_1s+v_2s^2\equiv\Delta m_{12}+E_{\rm mult}\pmod Q,
-\]
-where
-\[
-\begin{aligned}
-E_{\rm mult}={}&-rH-\frac{\Delta r}{Q}P
-+\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
-+\frac{t}{Q}e_1e_2\\
-&-r(m_1k_2+m_2k_1)
-+t(e_1k_2+e_2k_1)+\rho(s).
-\end{aligned}
-\]
-The rational-looking summands are interpreted together: their complete sum is an integer polynomial because it is the difference of integer phase polynomials. An individual displayed summand need not be integral.
-
-For the coefficientwise estimates, define
-\[
-P_{\max}=NM^2,\qquad C_{\max}=2NME,\qquad F_{\max}=NE^2.
-\]
-Using \(\|s\|_1\le N\), \(\|s^2\|_1\le N^2\), and the negacyclic convolution inequality, the seven contributions are bounded respectively by
-\[
-\begin{aligned}
-&rH_{\max}=340773614059,\\
-&\left\lceil\frac{\Delta rP_{\max}}Q\right\rceil=340773611600,\\
-&\left\lceil\frac{t\Delta C_{\max}}Q\right\rceil=17593259786240,\\
-&\left\lceil\frac{tF_{\max}}Q\right\rceil=1,\\
-&2rNMK=11169366322184192,\\
-&2tNEK=288322740765655040,\\
-&\left\lceil\frac{1+N+N^2}{2}\right\rceil=33558529.
-\end{aligned}
-\]
-The final term bounds \(\rho_0+\rho_1s+\rho_2s^2\). Their sum gives
-\[
-\|E_{\rm mult}\|_\infty\le299510381928409661.
-\]
-The Python script checks the integer ceilings and aggregate. It does not by itself prove the phase expansion or the support assumptions.
-
-\subsection{Gadget relinearization and decoding}
-
-The modeled evaluation-key relation is
-\[
-b_j+a_js=B^js^2+\epsilon_j\pmod Q,\qquad
-0\le j<L,
-\]
-with \(\|\epsilon_j\|_\infty\le2\). The implementation uses
-\(B=2^{16}\) and \(L=14\), for which \(B^L=2^{224}>Q\). For each
-coefficient \(x\) of the canonical representative \(c_2\in[0,Q)\), the
-successive Euclidean divisions
-\[
-x^{(0)}=x,\qquad
-d_j=x^{(j)}\bmod B,\qquad
-x^{(j+1)}=(x^{(j)}-d_j)/B
-\]
-produce digits \(0\le d_j<B\) and \(x=\sum_{j=0}^{L-1}d_jB^j\);
-the strict inequality \(c_2<Q<B^L\) guarantees that the final quotient
-is zero. Thus \(c_2=\sum_jd_jB^j\) coefficientwise, and
-\(\|d_j\|_1\le N(B-1)\). Under the stated evaluation-key relation, the
-relinearization phase residual is \(\sum_jd_j\epsilon_j\). The
-negacyclic convolution inequality therefore gives
-\[
-\|E_{\rm ks}\|_\infty
-\le\sum_{j=0}^{L-1}\|d_j\|_1\|\epsilon_j\|_\infty
-\le2LN(B-1)=15032156160.
-\]
-This is conditional on the evaluation-key equations and their error
-supports. The Rust routine accepts caller-supplied evaluation-key pairs and
-does not verify those equations. The test suite includes a deterministic
-$N=8192$ test with $s=1+X^3$ and one nonzero sparse error coefficient of
-magnitude two at each gadget level. It checks the phase against the explicitly
-accumulated error contribution and the stated conservative bound. The key is
-constructed for the test; this does not validate production key generation,
-a sampler distribution, or a realistic end-to-end noisy ciphertext workload.
-
-Combining the bounds,
-\[
-\begin{aligned}
-E_{\rm total}
-&=299510381928409661+15032156160\\
-&=299510396960565821.
-\end{aligned}
-\]
-If the final phase is \(\Delta m_{12}+\varepsilon\), then
-\[
-\frac{t(\Delta m_{12}+\varepsilon)}Q
-=m_{12}+\frac{t\varepsilon-rm_{12}}Q.
-\]
-The decryption routine first represents the phase by its canonical
-residue modulo $Q$. This does not change the decoded plaintext: replacing
-an integer phase representative $z$ by $z-kQ$ changes
-$t z/Q$ by the integer $kt$, which vanishes after reduction modulo $t$.
-Thus the same nearest-integer argument applies to the canonical phase
-used by the implementation, including when the centered lift of the
-phase is negative.
-A sufficient coefficientwise condition for nearest-integer decoding is
-\[
-tE_{\rm total}+rM<Q/2.
-\]
-For the configured values,
-\[
-tE_{\rm total}+rM
-=19629012885604685408829<Q/2.
-\]
-The exact doubled decoding margin is
-\[
-\resizebox{\columnwidth}{!}{$
-Q-2(tE_{\rm total}+rM)
-=421249165630599354127590185589164472945208428988521633580158544775>0
-$}
-\]
-This establishes the sufficient inequality conditional on the stated support and lift assumptions. It is a parameter-specific bound for one multiplication followed by one relinearization, not a sampler audit, security estimate, or arbitrary-depth correctness theorem. The complete arithmetic recomputation is in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger bound was not reproduced and is not used here.
-
-Independent mathematical review remains necessary before submission.
- 
-\hypertarget{evaluation-key-structure-and-security-limitations}{%
 \section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}}
 
 The arithmetic and correctness claims in this paper are support-based. The correctness analysis assumes error support \([-2,2]\); the repository does not contain an executable random test sampler for this distribution. The Rust APIs accept caller-supplied samples and do not implement a production sampler. Any distributional calculation below that assumes a centered-binomial \(\eta=2\) law is therefore a conditional model calculation, not a description of the executed reference sampler. This distinction must be maintained when interpreting variance or probability-mass claims.
@@ -538,5 +347,9 @@ ChatGPT (OpenAI) was used to assist with drafting and editorial revision of port
 \bibitem{ref9} S. Shen, H. Yang, W. Dai, L. Zhou, Z. Liu, and Y. Zhao, ``Leveraging GPU in Homomorphic Encryption: Framework Design and Analysis of BFV Variants,'' \emph{IEEE Transactions on Computers}, vol. 73, no. 12, pp. 2817--2829, Dec. 2024, doi: 10.1109/TC.2024.3457733.
 \bibitem{ref10} P. Giorgi, B. Grenet, and A. Perret du Cray, ``Polynomial modular product verification and its implications,'' \emph{Journal of Symbolic Computation}, vol. 116, pp. 98--129, 2023, doi: 10.1016/j.jsc.2022.08.011.
 \end{thebibliography}
+
+\\begin{IEEEbiographynophoto}{Juan Benavides J.}
+Juan Benavides J. is an independent researcher working on cryptographic implementation, exact arithmetic, and reproducible correctness analysis. His current work focuses on auditable reference implementations and verification methods for lattice-based cryptography.
+\\end{IEEEbiographynophoto}
 
 \end{document}
