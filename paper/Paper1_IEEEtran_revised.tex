@@ -131,6 +131,29 @@ The source package contains modular arithmetic, negacyclic polynomial operations
 
 The tensor-multiplication routine is a correctness reference. Each ciphertext component is used through its canonical coefficient representative in \( [0,Q) \). The Rust source defines a nine-prime auxiliary NTT/CRT reference path. For each of the four tensor products $c_0d_0$, $c_0d_1$, $c_1d_0$, and $c_1d_1$, the implementation transforms the canonical coefficient representatives in the nine auxiliary lanes, performs pointwise multiplication, and reconstructs the signed integer coefficients by centered CRT. It then adds the two middle cross-products as exact integers and applies coefficientwise $t/Q$ scale-and-round. The auxiliary modulus product $P$ is 477 bits and exceeds $2N(Q-1)^2$, which is twice the coefficient bound for each individual product of two canonical input polynomials. The code checks this uniqueness condition at runtime. It does not reconstruct the combined middle component in a $QP$ basis; rather, it reconstructs the two cross-products separately before adding them. The Python audit performs a dense deterministic $N=8192$ reconstruction with bounded small coefficients and checks its residues against all four ciphertext-modulus NTT lanes, as well as a sparse signed-integer oracle. Historical GitHub Actions run 50 compiled and executed an earlier Rust test suite (11 passed); the later run 201 passed all 13 library tests and 20 integration tests, including the signed-lift and independent-prime audit suites. In addition to the earlier zero-error phase-identity test with $s=1$, the suite includes a deterministic $N=8192$ test with secret $s=1+X^3$, dense gadget digits, and one nonzero sparse error coefficient of magnitude two per evaluation-key level. It verifies the phase against the explicitly accumulated key-error contribution and checks the centered accumulated error against the stated conservative bound. This is a constructed arithmetic test, not production key generation, a sampled noisy-key distribution, or an end-to-end encrypted workload. This path preserves the quotient information needed by BFV multiplication and avoids reducing a tensor component modulo $Q$ too early.
 
+\subsection{Producer--verifier workflow and trust boundary}
+\label{subsec:producer-verifier-workflow}
+
+The implementation separates exact candidate production from independent checking. This separation is central to the audit claim: the verifier does not trust the producer's CRT reconstruction merely because the producer generated the candidate. The workflow has four stages.
+
+\begin{table*}[t]
+\centering
+\caption{Responsibilities and assurance boundaries in the exact-product audit workflow.}
+\label{tab:audit-workflow}
+\begin{tabularx}{\textwidth}{@{}p{0.15\textwidth}p{0.34\textwidth}p{0.22\textwidth}X@{}}
+\toprule
+Stage & Operation & Bound or check & Assurance boundary \\
+\midrule
+Candidate production & Reconstruct the signed integer negacyclic product from the nine-prime auxiliary NTT/CRT basis; apply the reference scale-and-round operation where required. & Auxiliary modulus product exceeds the signed reconstruction uniqueness bound. & Establishes the candidate produced by this reference implementation, not the correctness of an arbitrary external producer. \\
+Statement binding & Fix the canonical inputs, candidate, and ordered eligible-prime pool before challenge selection. & SHA-256 binding of the statement and ordered pool. & Binding prevents unnoticed replacement only when the protocol enforces the commitment before the challenge; it does not itself provide a distributed protocol. \\
+Challenge selection & Select one eligible prime with unbiased rejection sampling backed by the operating-system CSPRNG. & Distinct primes in the fixed pool; candidate fixed before sampling. & The $7/M$ theorem assumes uniform independent selection and excludes challenge grinding or post-challenge replacement. \\
+Independent verification & Compute the full negacyclic product modulo the selected prime by NTT and compare every coefficient with the candidate. & Prime and exact-order root validation, followed by full-vector comparison. & The check verifies the committed integer candidate under the stated bound; it is not a BFV semantic-security proof. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The first and fourth stages deliberately use different arithmetic paths. The producer's auxiliary basis is chosen to reconstruct exact signed integer coefficients; the verifier's challenge prime is selected outside that basis and checks the complete candidate modulo an independent field. The soundness argument therefore concerns a fixed integer coefficient error, rather than agreement between two executions that share the same reconstruction basis. The transcript records the statement/pool binding, selected challenge, and verification result so that a local execution can be replayed. Replay consistency is evidence of faithful record handling; it is not a substitute for verifier-controlled challenge generation in a multi-party deployment.
+
 \hypertarget{independent-prime-audit}{%
 \section{Independent-prime audit of exact negacyclic products}\label{independent-prime-audit}
 
@@ -246,6 +269,29 @@ The independent Python validation package checks the recovered ciphertext-modulu
 Historical GitHub Actions run 89 compiled the reconstructed Rust crate and completed \texttt{cargo fmt}, \texttt{cargo test --release} (13 library tests and five integration tests passed, zero failed), \texttt{cargo clippy --all-targets --all-features}, and the N=8192 and AsymRed Criterion benchmark commands. Clippy exited successfully but emitted lint warnings; it was not warning-free. Subsequent GitHub Actions runs 193 and 194 passed after adding the independent-prime audit, bounded pool generation and validation, SHA-256 statement/pool binding, rejection sampling, OS-CSPRNG integration, and transcript replay tests. The latest run 201 passed 13 library tests and 20 integration tests, completed formatting and lint, and ran the N=8192 and AsymRed benchmark commands; Clippy emitted warnings, and the benchmark estimates remain exploratory. The expanded tests cover small pools and local replay consistency; they do not validate a $2^{20}$-prime pool or a distributed challenge protocol. The nonzero-error relinearization test uses constructed deterministic keys, not sampled production evaluation keys or an end-to-end encrypted workload. Benchmark measurements remain exploratory rather than a controlled comparison.
 
 The reconstruction is not byte-identical to the unavailable original source archive. Its nine auxiliary primes and roots were newly selected for the reconstruction. The source package therefore documents both provenance and the limits of what was recovered. The previously described toy transcript-search experiments have been withdrawn from the validated evidence because their complete scripts and raw execution logs are unavailable. The implementation is an experimental correctness reference, not a validated production library. The mathematical correctness argument and transcript analysis remain subject to independent review.
+
+\subsection{Claim-to-evidence map}
+\label{subsec:claim-evidence-map}
+
+Table~\ref{tab:claim-evidence} summarizes what is established by each validation layer and what remains outside its scope. This distinction is important because the package combines exact arithmetic checks, deterministic support bounds, probabilistic verification, and exploratory measurements; these forms of evidence are not interchangeable.
+
+\begin{table*}[t]
+\centering
+\caption{Evidence map for the principal claims and their limits.}
+\label{tab:claim-evidence}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}p{0.35\textwidth}p{0.21\textwidth}X@{}}
+\toprule
+Claim area & Executed evidence & Result established & Not established \\
+\midrule
+Parameter integrity & Python checks of modulus primality, coprimality, congruences, and exact NTT-root orders. & The listed parameter identities hold for the reconstructed instance. & A recommended security level or compliance with a production parameter standard. \\
+Exact integer lift & Dense $N=8192$ auxiliary-CRT reconstruction checked against four ciphertext-modulus NTT lanes and a sparse signed-integer oracle. & The tested deterministic reconstruction agrees across the independent arithmetic checks. & Correctness for every possible input by testing alone, or a production-optimized RNS implementation. \\
+BFV decoding bound & Exact integer recomputation of the one-multiplication-plus-relinearization support bound and deterministic phase-identity tests. & The sufficient decoding inequality holds under the stated support and canonical-lift assumptions. & A sampler audit, arbitrary-depth correctness, or validation of production evaluation-key generation. \\
+Independent audit & Divisor-counting theorem, small-pool tests, statement/pool binding, challenge sampling, and transcript replay. & Conditional false-acceptance bound $7/M$ for a fixed candidate and uniform post-commit challenge. & A generated $2^{20}$-prime pool or a distributed commit--challenge deployment. \\
+Transcript analysis & Algebraic reformulation and conditional covariance/characteristic-function calculations for the modeled related-secret equations. & The stated transformations follow from the assumed transcript model. & A practical attack, complete security reduction, or concrete Ring-LWE security estimate. \\
+Performance & Criterion measurements from hosted CI runs with disclosed operation boundaries. & Preliminary timings for the measured reference kernels. & Controlled comparison, asymptotic advantage, or superiority over BEHZ/HPS. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
 
 \hypertarget{transcript-analysis-scope}{%
 \section{Transcript-analysis scope and reproducibility}\label{transcript-analysis-scope}}
