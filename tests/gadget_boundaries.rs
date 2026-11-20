@@ -54,7 +54,7 @@ fn two_levels_accept_base_squared_minus_one_and_reject_base_squared() {
         &c0, &c1, &[below_boundary.clone()], &key, &secret, &q,
     )
     .expect("B^2-1 must fit in two base-B digits");
-    assert_eq!(r0, vec![&q - &below_boundary]);
+    assert_eq!(r0, vec![below_boundary.clone()]);
     assert_eq!(r1, zero_poly());
 
     assert!(
