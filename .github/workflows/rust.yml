@@ -59,5 +59,7 @@ jobs:
         run: cargo test --release
       - name: Static lint
         run: cargo clippy --all-targets --all-features
+      # CI runners may start without Criterion's prior-run baseline. Lenient mode
+      # preserves measurements while skipping only unavailable comparisons.
       - name: Run N=8192 and AsymRed benchmarks
-        run: cargo bench --bench bfv_n8192 --bench asymred --bench giorgi_compare -- --sample-size 10 --measurement-time 3 --warm-up-time 1
+        run: cargo bench --bench bfv_n8192 --bench asymred --bench giorgi_compare -- --sample-size 10 --measurement-time 3 --warm-up-time 1 --baseline-lenient base
