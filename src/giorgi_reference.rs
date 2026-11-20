@@ -8,7 +8,7 @@
 
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
-use crate::{audit::is_prime_u64, N};
+use crate::{audit::is_prime_u64, ciphertext_modulus, N};
 
 /// A verified 32-bit prime in [lambda,2*lambda] for epsilon=7/2^20
 /// and the Paper 1 parameters. It is a fixed benchmark parameter.
@@ -35,6 +35,20 @@ fn bigint_mod_u64(x: &BigInt, q: u64) -> u64 {
     let r = x % &modulus;
     let r = if r.is_negative() { r + &modulus } else { r };
     r.to_u64().expect("residue fits in u64")
+}
+
+fn validate_integer_lift_statement(f: &[BigInt], g: &[BigInt], h: Option<&[BigInt]>) -> Result<(), String> {
+    let q = ciphertext_modulus();
+    if f.iter().chain(g.iter()).any(|x| x.is_negative() || x >= &q) {
+        return Err("input coefficients must be canonical in [0,Q)".into());
+    }
+    if let Some(candidate) = h {
+        let bound = BigInt::from(N) * (&q - BigInt::from(1u8)).pow(2);
+        if candidate.iter().any(|x| x.abs() > bound) {
+            return Err("candidate coefficient exceeds the canonical-product bound".into());
+        }
+    }
+    Ok(())
 }
 
 fn eval_horner(coeffs: &[u64], alpha: u64, q: u64) -> u64 {
@@ -73,6 +87,7 @@ pub fn verify_negacyclic_product_at(
     f: &[BigInt], g: &[BigInt], h: &[BigInt], alpha: u64, q: u64,
 ) -> Result<bool, String> {
     if h.len() != N { return Err(format!("expected N={N} candidate coefficients")); }
+    validate_integer_lift_statement(f, g, Some(h))?;
     let lhs = evaluate_negacyclic_product(f, g, alpha, q)?;
     let hh: Vec<u64> = h.iter().map(|x| bigint_mod_u64(x, q)).collect();
     Ok(lhs == eval_horner(&hh, alpha, q))
