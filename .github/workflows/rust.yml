@@ -50,6 +50,8 @@ jobs:
             build/latex/Paper1_IEEEtran_revised.log
             build/latex/Paper1_Supplementary_Material.pdf
             build/latex/Paper1_Supplementary_Material.log
+            paper/Paper1_IEEEtran_revised.tex
+            paper/Paper1_Supplementary_Material.tex
           if-no-files-found: error
           retention-days: 14
       - uses: dtolnay/rust-toolchain@stable
