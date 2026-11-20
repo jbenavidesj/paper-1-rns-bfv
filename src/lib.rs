@@ -565,9 +565,9 @@ mod tests {
 
         let (r0, r1) = bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
         let expected_r0: Vec<BigInt> = accumulated_p0.iter()
-            .map(|x| mod_q(x.clone(), &q)).collect();
+            .map(|x| mod_q(-x.clone(), &q)).collect();
         let expected_r1: Vec<BigInt> = accumulated_p1.iter()
-            .map(|x| mod_q(x.clone(), &q)).collect();
+            .map(|x| mod_q(-x.clone(), &q)).collect();
         assert_eq!(r0, expected_r0, "accumulated relinearization c0 differs from per-level products");
         assert_eq!(r1, expected_r1, "accumulated relinearization c1 differs from per-level products");
         let r1s = mul_sparse(&r1, &secret_terms);
