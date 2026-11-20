@@ -359,7 +359,7 @@ mod tests {
         let c1 = vec![BigInt::from(9), BigInt::from(10)];
         let c2 = vec![BigInt::from(3), BigInt::from(4)];
         let a = vec![BigInt::from(0), BigInt::from(0)];
-        // For s=1, b+a*s = 1*s^2 + e, with e=(1,0).
+        // For s=1, b+a*s = 1*s^2 + e, with e=(1,1).
         let b = vec![BigInt::from(2), BigInt::from(1)];
         let (r0, r1) = bfv_relinearize(&c0, &c1, &c2, &[(b,a)], &secret, &q).unwrap();
         let phase = r0.iter().zip(r1.iter())
