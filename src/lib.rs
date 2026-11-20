@@ -208,7 +208,7 @@ pub fn bfv_tensor_scale_round(
 
 /// Relinearize `c0+c1*s+c2*s^2` using caller-supplied evaluation-key pairs.
 /// Each evaluation-key pair `(b_j,a_j)` must satisfy
-/// `b_j+a_j*s = B^j*s^2+e_j (mod q)`. The routine adds the
+/// `b_j+a_j*s = B^j*s^2+e_j (mod q)`. The routine subtracts the
 /// digit-weighted key components, replacing the quadratic phase term
 /// by the negative digit-weighted key error.
 /// The caller is responsible for generating and sampling these distributions.
