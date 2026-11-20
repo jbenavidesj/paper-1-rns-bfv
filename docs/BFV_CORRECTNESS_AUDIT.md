@@ -203,11 +203,11 @@ For the configured parameters, the seven integer ceilings are
 the algebraic expansion and norm inequalities are the mathematical
 justification, not the script alone.
 
-For relinearization, if
+For relinearization, the implementation subtracts the digit-weighted key components. If
 \(b_j+a_js=B^js^2+\epsilon_j\), \(\|\epsilon_j\|_\infty\le2\), and each
 base-\(B\) digit has coefficients in \([0,B)\), then
 \[
-\left\|\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
+\left\|-\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
 \le2LN(B-1)=15032156160.
 \]
 The Rust routine does not check the evaluation-key relation. In addition to
