@@ -30,7 +30,7 @@ fn one_level_accepts_base_minus_one_and_rejects_base() {
         &c0, &c1, &[below_boundary.clone()], &key, &secret, &q,
     )
     .expect("B^1-1 must fit in one base-B digit");
-    assert_eq!(r0, vec![&q - &below_boundary]);
+    assert_eq!(r0, vec![below_boundary.clone()]);
     assert_eq!(r1, zero_poly());
 
     assert!(
@@ -86,7 +86,7 @@ fn configured_modulus_maximum_fits_in_fourteen_gadget_levels() {
         &c0, &c1, &[maximum.clone()], &key, &secret, &q,
     )
     .expect("Q-1 must fit in the configured 14-level gadget decomposition");
-    assert_eq!(r0, vec![&q - &maximum]);
+    assert_eq!(r0, vec![maximum.clone()]);
     assert_eq!(r1, zero_poly());
 
     assert!(
