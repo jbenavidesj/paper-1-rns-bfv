@@ -208,9 +208,9 @@ pub fn bfv_tensor_scale_round(
 
 /// Relinearize `c0+c1*s+c2*s^2` using caller-supplied evaluation-key pairs.
 /// Each evaluation-key pair `(b_j,a_j)` must satisfy
-/// `b_j+a_j*s = B^j*s^2+e_j (mod q)`. The routine subtracts the
-/// digit-weighted key components, replacing the quadratic phase term
-/// by the negative digit-weighted key error.
+/// `b_j+a_j*s = B^j*s^2+e_j (mod q)`. The routine adds the
+/// digit-weighted key components to represent the quadratic phase term,
+/// leaving the positive digit-weighted key error.
 /// The caller is responsible for generating and sampling these distributions.
 pub fn bfv_relinearize(
     c0: &[BigInt], c1: &[BigInt], c2: &[BigInt],
@@ -238,8 +238,8 @@ pub fn bfv_relinearize(
         }
         let p0 = poly_negacyclic_mul_mod(&digits,b,q)?;
         let p1 = poly_negacyclic_mul_mod(&digits,a,q)?;
-        out0 = poly_sub_mod(&out0,&p0,q)?;
-        out1 = poly_sub_mod(&out1,&p1,q)?;
+        out0 = poly_add_mod(&out0,&p0,q)?;
+        out1 = poly_add_mod(&out1,&p1,q)?;
     }
     if residual.iter().any(|x| !x.is_zero()) {
         return Err("evaluation key has insufficient gadget levels for c2".into());
@@ -352,7 +352,7 @@ mod tests {
     }
 
     #[test]
-    fn relinearization_subtracts_positive_quadratic_key_relation() {
+    fn relinearization_adds_positive_quadratic_key_relation() {
         let q = BigInt::from(101u32);
         let secret = vec![BigInt::from(1), BigInt::from(0)];
         let c0 = vec![BigInt::from(7), BigInt::from(8)];
@@ -364,8 +364,8 @@ mod tests {
         let (r0, r1) = bfv_relinearize(&c0, &c1, &c2, &[(b,a)], &secret, &q).unwrap();
         let phase = r0.iter().zip(r1.iter())
             .map(|(x,y)| mod_q(x+y, &q)).collect::<Vec<_>>();
-        // One gadget digit level: output phase is c0+c1-c2*(1+e).
-        let expected = vec![BigInt::from(14), BigInt::from(7)];
+        // One gadget digit level: output phase is c0+c1+c2*(1+e).
+        let expected = vec![BigInt::from(18), BigInt::from(29)];
         assert_eq!(phase, expected);
     }
 
@@ -480,7 +480,7 @@ mod tests {
         let (r0, r1) = bfv_relinearize_auxiliary(&t0, &t1, &t2, &ek, &q).unwrap();
         let phase: Vec<BigInt> = r0.iter().zip(r1.iter()).map(|(x,y)| mod_q(x+y, &q)).collect();
         let expected: Vec<BigInt> = t0.iter().zip(t1.iter()).zip(t2.iter())
-            .map(|((x,y),_z)| mod_q(x+y, &q)).collect();
+            .map(|((x,y),z)| mod_q(x+y+z, &q)).collect();
         assert_eq!(phase, expected);
         assert_eq!(secret[0], BigInt::from(1u8));
     }
@@ -565,16 +565,16 @@ mod tests {
 
         let (r0, r1) = bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
         let expected_r0: Vec<BigInt> = accumulated_p0.iter()
-            .map(|x| mod_q(-x.clone(), &q)).collect();
+            .map(|x| mod_q(x.clone(), &q)).collect();
         let expected_r1: Vec<BigInt> = accumulated_p1.iter()
-            .map(|x| mod_q(-x.clone(), &q)).collect();
+            .map(|x| mod_q(x.clone(), &q)).collect();
         assert_eq!(r0, expected_r0, "accumulated relinearization c0 differs from per-level products");
         assert_eq!(r1, expected_r1, "accumulated relinearization c1 differs from per-level products");
         let r1s = mul_sparse(&r1, &secret_terms);
         let phase = (0..N).map(|i| mod_q(&r0[i] + &r1s[i], &q)).collect::<Vec<_>>();
         let quadratic_phase = mul_sparse(&c2, &secret_square_terms);
         let expected = (0..N).map(|i|
-            mod_q(-quadratic_phase[i].clone() - &expected_error[i], &q)
+            mod_q(quadratic_phase[i].clone() + &expected_error[i], &q)
         ).collect::<Vec<_>>();
         assert_eq!(phase, expected);
 
@@ -687,7 +687,7 @@ pub fn poly_negacyclic_mul_auxiliary_crt_signed(
 
 /// Relinearization using the nine-lane exact auxiliary NTT/CRT multiplier.
 /// Each key pair must satisfy b_j + a_j*s = B^j*s^2 + e_j (mod Q);
-/// the digit-weighted key components are subtracted to remove the quadratic phase.
+/// the digit-weighted key components are added to represent the quadratic phase.
 /// The evaluation key must contain exactly the configured 14 gadget levels.
 pub fn bfv_relinearize_auxiliary(
     c0: &[BigInt], c1: &[BigInt], c2: &[BigInt],
@@ -718,8 +718,8 @@ pub fn bfv_relinearize_auxiliary(
         }
         let p0 = poly_negacyclic_mul_auxiliary_crt(&digits, b)?;
         let p1 = poly_negacyclic_mul_auxiliary_crt(&digits, a)?;
-        out0 = poly_sub_mod(&out0, &p0, q)?;
-        out1 = poly_sub_mod(&out1, &p1, q)?;
+        out0 = poly_add_mod(&out0, &p0, q)?;
+        out1 = poly_add_mod(&out1, &p1, q)?;
     }
     if residual.iter().any(|x| !x.is_zero()) {
         return Err("evaluation key has insufficient gadget levels for c2".into());
