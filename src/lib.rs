@@ -8,6 +8,7 @@
 //! production RNG, CBD sampler, key generator, or security implementation.
 
 pub mod asymred;
+pub mod audit;
 
 use num_bigint::BigInt;
 use num_traits::{Zero, ToPrimitive};

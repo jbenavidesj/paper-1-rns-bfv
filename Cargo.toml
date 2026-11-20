@@ -11,6 +11,8 @@ path = "src/lib.rs"
 [dependencies]
 num-bigint = "0.4"
 num-traits = "0.2"
+sha2 = "0.10"
+getrandom = "0.2"
 
 [dev-dependencies]
 criterion = "0.5"
