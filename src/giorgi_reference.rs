@@ -78,6 +78,52 @@ pub fn verify_negacyclic_product_at(
     Ok(lhs == eval_horner(&hh, alpha, q))
 }
 
+
+/// Uniformly sample an integer in [low, high] with rejection sampling.
+fn uniform_u64_inclusive(low: u64, high: u64) -> Result<u64, String> {
+    if low > high { return Err("invalid random-prime interval".into()); }
+    let width = high - low + 1;
+    let threshold = 0u64.wrapping_sub(width) % width;
+    loop {
+        let mut bytes = [0u8; 8];
+        getrandom::getrandom(&mut bytes).map_err(|e| format!("OS CSPRNG failed: {e}"))?;
+        let word = u64::from_le_bytes(bytes);
+        if word >= threshold { return Ok(low + word % width); }
+    }
+}
+
+/// Algorithm-7-style RANDOMPRIME: uniform rejection sampling from the
+/// integer interval [ceil(lambda), 2*ceil(lambda)] until a prime is found.
+/// The resulting prime is independent of the committed candidate only if
+/// this function is run by the verifier after commitment.
+pub fn sample_giorgi_prime_os() -> Result<u64, String> {
+    const LOW: u64 = 2_454_267_027;
+    const HIGH: u64 = 2 * LOW;
+    loop {
+        let candidate = uniform_u64_inclusive(LOW, HIGH)?;
+        if is_prime_u64(candidate) { return Ok(candidate); }
+    }
+}
+
+/// Full two-stage verifier: random prime from the Algorithm 7 interval,
+/// then a uniform random evaluation point in that field.
+pub fn verify_negacyclic_product_giorgi_os(
+    f: &[BigInt], g: &[BigInt], h: &[BigInt],
+) -> Result<(bool, u64, u64), String> {
+    let q = sample_giorgi_prime_os()?;
+    let threshold = 0u64.wrapping_sub(q) % q;
+    loop {
+        let mut bytes = [0u8; 8];
+        getrandom::getrandom(&mut bytes).map_err(|e| format!("OS CSPRNG failed: {e}"))?;
+        let word = u64::from_le_bytes(bytes);
+        if word >= threshold {
+            let alpha = word % q;
+            let accepted = verify_negacyclic_product_at(f, g, h, alpha, q)?;
+            return Ok((accepted, q, alpha));
+        }
+    }
+}
+
 /// Uniformly sample alpha from F_q using rejection sampling and OS entropy.
 pub fn verify_negacyclic_product_os(
     f: &[BigInt], g: &[BigInt], h: &[BigInt], q: u64,
