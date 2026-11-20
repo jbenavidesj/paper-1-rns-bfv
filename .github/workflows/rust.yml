@@ -36,17 +36,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y latexmk texlive-latex-extra texlive-publishers
-      - name: Compile IEEEtran manuscript
+      - name: Compile IEEEtran manuscript and supplementary material
         run: |
           mkdir -p build/latex
           latexmk -pdf -outdir=build/latex -interaction=nonstopmode -halt-on-error -file-line-error paper/Paper1_IEEEtran_revised.tex
-      - name: Upload compiled IEEEtran PDF and LaTeX logs
+          latexmk -pdf -outdir=build/latex -interaction=nonstopmode -halt-on-error -file-line-error paper/Paper1_Supplementary_Material.tex
+      - name: Upload compiled IEEEtran PDFs and LaTeX logs
         uses: actions/upload-artifact@v4
         with:
           name: paper1-ieeetran-build
           path: |
             build/latex/Paper1_IEEEtran_revised.pdf
             build/latex/Paper1_IEEEtran_revised.log
+            build/latex/Paper1_Supplementary_Material.pdf
+            build/latex/Paper1_Supplementary_Material.log
           if-no-files-found: error
           retention-days: 14
       - uses: dtolnay/rust-toolchain@stable
