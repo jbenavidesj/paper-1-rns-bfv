@@ -214,7 +214,9 @@ produce digits \(0\le d_j<B\) and \(x=\sum_{j=0}^{L-1}d_jB^j\);
 the strict inequality \(c_2<Q<B^L\) guarantees that the final quotient
 is zero. Thus \(c_2=\sum_jd_jB^j\) coefficientwise, and
 \(\|d_j\|_1\le N(B-1)\). Under the stated evaluation-key relation, the
-relinearization phase residual is \(\sum_jd_j\epsilon_j\). The
+relinearization phase residual is \\(-\\sum_jd_j\\epsilon_j\\): subtracting
+cancels the \\(c_2s^2\\) term and leaves only the negative weighted key
+error. The
 negacyclic convolution inequality therefore gives
 \[
 \|E_{\rm ks}\|_\infty
