@@ -204,37 +204,127 @@ At $N=8192$, the audit benchmark includes prime/root validation, residue convers
 
 \section{Correctness bound for one multiplication and relinearization}\label{correctness-argument-for-one-multiplication-and-relinearization}
 
-We analyze the caller-sample BigInt reference path using canonical coefficient lifts in $[0,Q)$ and negacyclic arithmetic in $\mathbb Z[X]/(X^N+1)$. The result is conditional on the stated deterministic support assumptions: ternary secret and ephemeral polynomials, phase-error coefficients bounded in magnitude by two, plaintext coefficients bounded by $M=32768$, and evaluation-key errors bounded by two. The API accepts these samples and evaluation-key pairs; it does not generate or validate production distributions.
+We analyze the caller-sample BigInt reference path with canonical coefficient lifts in $[0,Q)$ and negacyclic products in $\mathbb Z[X]/(X^N+1)$. All bounds below are conditional on ternary secret and ephemeral polynomials, error coefficients of magnitude at most two, centered plaintext coefficients bounded by $M=32768$, and evaluation-key errors bounded by two. The APIs accept caller-supplied samples; they do not generate or validate production distributions. We use $\|f\|_\infty$ for the largest coefficient magnitude and $\|f\|_1$ for the sum of magnitudes, together with $\|fg\|_\infty\le\|f\|_\infty\|g\|_1$.
 
-For the configured $N=8192$ parameters, the fresh phase error is bounded by
+\subsection{Fresh ciphertext phase and lift quotient}
+For the implemented convention,
 \[
-\|e\|_\infty\le 4N+2=32770.
+b_{\rm pk}=e_{\rm pk}-a_{\rm pk}s,\quad
+c_0=b_{\rm pk}u+e_1+\Delta m,\quad
+c_1=a_{\rm pk}u+e_2\pmod Q.
 \]
-The canonical-lift quotient is bounded by $K=8194$. For a single multiplication, the coefficientwise plaintext-wrap and rounding analysis gives
+It follows that $c_0+c_1s\equiv\Delta m+e\pmod Q$, where
+$e=e_{\rm pk}u+e_1+e_2s$. Since $\|s\|_1,\|u\|_1\le N$,
 \[
-\|E_{\rm mult}\|_\infty
-\le 299510381928409661.
+\|e\|_\infty\le 2N+2+2N=4N+2=32770=:E.
 \]
-With gadget base $2^{16}$ and $L=14$ digits, additive relinearization represents $c_2s^2$ through the evaluation key and leaves $E_{\rm ks}=+\sum_{j=0}^{L-1}d_j\epsilon_j$; its norm satisfies
+For the canonical integer lifts of $c_0,c_1$, write
+$c_0+c_1s=\Delta m+e+Qk$. Using
+$\|c_0+c_1s\|_\infty\le(N+1)(Q-1)$ gives
+\[
+\|k\|_\infty\le
+\left\lceil\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rceil
+=8194=:K.
+\]
+This quotient estimate is specific to the canonical-lift convention; it is not invariant under arbitrary changes of representatives.
+
+\subsection{Tensor phase, plaintext wrap, and rounding}
+For two input ciphertexts, let
+\[
+c_0+c_1s=\Delta m_1+e_1+Qk_1,\qquad
+d_0+d_1s=\Delta m_2+e_2+Qk_2,
+\]
+where $\|e_i\|_\infty\le E$ and $\|k_i\|_\infty\le K$. Write
+$m_1m_2=m_{12}+tH$, with $m_{12}$ the centered coefficientwise plaintext representative. Since $\|m_1m_2\|_\infty\le NM^2$,
+\[
+\|H\|_\infty\le
+\left\lceil\frac{NM^2+M}{t}\right\rceil=134215681.
+\]
+The exact tensor components are $U_0=c_0d_0$,
+$U_1=c_0d_1+c_1d_0$, and $U_2=c_1d_1$; the implementation forms
+$v_j=\operatorname{round}(tU_j/Q)\pmod Q$. Let
+$r=Q-t\Delta=2539$ and define the coefficientwise residual
+\[
+\rho_j=\left\lfloor\frac{tU_j+Q/2}{Q}\right\rfloor-\frac{tU_j}{Q},
+\qquad -\tfrac12\le\rho_j<\tfrac12.
+\]
+Expanding the product of the two input phases and using $t\Delta=Q-r$ yields
+\[
+\begin{aligned}
+\frac{t}{Q}(c_0+c_1s)(d_0+d_1s)
+={}&\frac{t\Delta^2}{Q}m_1m_2
++\frac{t\Delta}{Q}(m_1e_2+m_2e_1)
++\frac{t}{Q}e_1e_2\\
+&+t\Delta(m_1k_2+m_2k_1)
++t(e_1k_2+e_2k_1)+tQk_1k_2.
+\end{aligned}
+\]
+The final term vanishes modulo $Q$. Substituting
+$m_1m_2=m_{12}+tH$ and adding
+$\rho_0+\rho_1s+\rho_2s^2$ gives
+\[
+v_0+v_1s+v_2s^2
+\equiv\Delta m_{12}+E_{\rm mult}\pmod Q,
+\]
+where
+\[
+\begin{aligned}
+E_{\rm mult}={}&-rH-\frac{\Delta r}{Q}m_1m_2
++\frac{t\Delta}{Q}(m_1e_2+m_2e_1)+\frac{t}{Q}e_1e_2\\
+&-r(m_1k_2+m_2k_1)+t(e_1k_2+e_2k_1)
++\rho_0+\rho_1s+\rho_2s^2.
+\end{aligned}
+\]
+The rational-looking terms are interpreted as one complete expression: their sum is an integer polynomial, although an individual displayed summand need not be integral. Bounding the seven contributions in order, using $\|s\|_1\le N$ and $\|s^2\|_1\le N^2$, gives
+\[
+\begin{aligned}
+&340773614059,\quad 340773611600,\quad
+17593259786240,\quad 1,\\
+&11169366322184192,\quad 288322740765655040,\quad
+33558529.
+\end{aligned}
+\]
+Their sum is
+\[
+\|E_{\rm mult}\|_\infty\le299510381928409661.
+\]
+The accompanying audit script checks the integer ceilings and aggregate; the phase expansion and support assumptions are mathematical hypotheses that require separate review.
+
+\subsection{Additive gadget relinearization and decoding}
+The evaluation-key convention is
+\[
+b_j+a_js=B^js^2+\epsilon_j\pmod Q,\qquad
+0\le j<L,\quad \|\epsilon_j\|_\infty\le2.
+\]
+With $B=2^{16}$ and $L=14$, $B^L>Q$. Thus each canonical coefficient of $c_2$ has a complete base-$B$ expansion
+$c_2=\sum_{j=0}^{L-1}d_jB^j$, with $0\le d_j<B$ coefficientwise. Adding the digit-weighted key components to the tensor components contributes $c_2s^2$ to the phase and leaves the positive residual
+$E_{\rm ks}=+\sum_jd_j\epsilon_j$. Since
+$\|d_j\|_1\le N(B-1)$,
 \[
 \|E_{\rm ks}\|_\infty
-\le 2LN(2^{16}-1)=15032156160.
+\le2LN(B-1)=15032156160.
 \]
-Consequently,
+This sign follows from the stated positive-key relation; it is not a subtractive key-switch convention. The Rust routine accepts the evaluation-key pairs and does not independently verify their equations. A deterministic nonzero-error test checks the phase identity for a constructed key, not production key generation or a sampled distribution.
+
+Combining the two conservative bounds gives
 \[
-E_{\rm total}=299510396960565821.
+E_{\rm total}=299510381928409661+15032156160
+=299510396960565821.
 \]
-A sufficient nearest-integer decoding condition is
+For final phase $\Delta m_{12}+\varepsilon$,
+\[
+\frac{t(\Delta m_{12}+\varepsilon)}Q
+=m_{12}+\frac{t\varepsilon-rm_{12}}Q.
+\]
+Changing an integer phase representative by a multiple of $Q$ changes the scaled value by a multiple of $t$, so it does not change the decoded plaintext modulo $t$. A sufficient nearest-integer condition is therefore
 \[
 tE_{\rm total}+rM<Q/2,
 \]
-which holds for the configured values:
+and for this instance
 \[
 19629012885604685408829<Q/2.
 \]
-Thus the reference arithmetic satisfies the stated one-multiplication-plus-relinearization decoding bound under these support and lift hypotheses.
-
-The result is parameter-specific; it is not an arbitrary-depth theorem, a sampler audit, a production-key validation, or a security estimate. The full phase expansion, quotient derivation, rounding-residual accounting, gadget decomposition, and exact integer recomputation are provided in the separate supplementary material and the repository audit script. Independent mathematical review remains necessary before submission.
+This is a parameter-specific sufficient bound for one multiplication followed by one relinearization. It is not an arbitrary-depth theorem, a sampler audit, production-key validation, or a security estimate. The full recomputation is retained in the supplementary derivation and \texttt{scripts/verify\_bfv\_bound.py}; independent mathematical review remains necessary.
 
 \section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}
 
