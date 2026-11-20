@@ -34,6 +34,14 @@ fn compare(c: &mut Criterion) {
         ).unwrap())
     });
 
+
+    c.bench_function("giorgi_binomial_evaluation_same_u64_q_as_ntt_n8192", |bencher| {
+        bencher.iter(|| verify_negacyclic_product_at(
+            black_box(&a), black_box(&b), black_box(&h), 1_234_567,
+            AUDIT_PRIME_EXPERIMENTAL,
+        ).unwrap())
+    });
+
     c.bench_function("independent_prime_ntt_audit_fixed_n8192", |bencher| {
         bencher.iter(|| audit_negacyclic_product_mod_prime(
             black_box(&a), black_box(&b), black_box(&h),
