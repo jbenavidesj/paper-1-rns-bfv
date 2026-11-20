@@ -525,13 +525,13 @@ Independent-prime NTT audit, fixed 64-bit $q$ and root & 3.0014 & 2.9978--3.0093
 \end{tabularx}
 \end{table*}
 
-At the fixed 64-bit modulus, the measured Giorgi-style evaluation kernel took approximately 2.25 times less time than the NTT audit in this run.
+At the fixed 64-bit modulus, the NTT audit took approximately 2.25 times as long as the measured Giorgi-style evaluation kernel in this run (3.0014 ms versus 1.3347 ms).
 
 The workflow used Criterion's lenient baseline mode because no prior \texttt{target/criterion/.../base/sample.json} files were available. Criterion still reported fresh timing estimates, but no baseline comparison was performed. The CPU model, raw sample files, and repeated independent-run distribution are unavailable. We therefore treat the values as preliminary single-run measurements, suitable for motivating a controlled follow-up experiment but not for a performance claim. A fairer study should compare repeated runs on a fully characterized host, report the random-challenge overhead separately, and state the verification guarantee and work performed by each method.
 
 \subsection{Interpretation and requirements for a controlled comparison}
 
-The table separates three quantities that answer different questions. The fixed-parameter Giorgi-style rows time the evaluation kernel after the modulus and evaluation point are supplied; they therefore exclude the cost of obtaining those values. The two-stage row includes operating-system-backed random-prime selection and random evaluation-point selection in addition to the evaluation procedure. Its difference from the fixed 32-bit row is not a clean estimate of random-number-generation overhead, because the two measurements are not a paired experiment and the benchmark configurations differ in what is included. The 64-bit fixed-parameter row is the more relevant width-matched kernel comparison with the independent-prime NTT audit, but it still compares distinct verification procedures and implementation boundaries.
+The table reports four measurements across three categories that answer different questions. The fixed-parameter Giorgi-style rows time the evaluation kernel after the modulus and evaluation point are supplied; they therefore exclude the cost of obtaining those values. The two-stage row includes operating-system-backed random-prime selection and random evaluation-point selection in addition to the evaluation procedure. Its difference from the fixed 32-bit row is not a clean estimate of random-number-generation overhead, because the two measurements are not a paired experiment and the benchmark configurations differ in what is included. The 64-bit fixed-parameter row is the more relevant width-matched kernel comparison with the independent-prime NTT audit, but it still compares distinct verification procedures and implementation boundaries.
 
 In particular, the 3.0014 ms NTT result covers a complete coefficient-vector modular audit for the fixed candidate, whereas the 1.3347 ms Giorgi-style result is the reported evaluation kernel with fixed parameters. The observed ratio of approximately 2.25 is consequently a descriptive ratio for these measured code paths, not a general algorithmic speedup. It does not account for differences in the probability guarantees, challenge setup, candidate-binding protocol, or the number of independent checks required by an application. The finite-pool audit's $7/M$ bound and the probabilistic polynomial-evaluation guarantee are not interchangeable; a performance comparison must state the target soundness and the corresponding number of checks for each method.
 
@@ -561,7 +561,7 @@ A reproducible follow-up should preserve the exact source revision and parameter
 \hypertarget{conclusion}{%
 \section{Conclusion}\label{conclusion}}
 
-GitHub Actions run 268 passed all 18 library tests and 20 integration tests.
+This work presents a reconstructed RNS--BFV reference implementation that combines exact integer-lift negacyclic multiplication, auxiliary-CRT reconstruction, gadget relinearization, and reproducible correctness audits. Under the stated canonical-lift and error-support assumptions, the analysis gives a parameter-specific sufficient condition for correct decryption after one multiplication and one relinearization; the independent-prime audit also has a conditional finite-pool soundness bound. These results establish an auditable correctness baseline, not a production-optimized BFV implementation, a concrete security level, or a general performance advantage.
 
 \section*{Acknowledgment}
 
@@ -581,7 +581,7 @@ ChatGPT (OpenAI) was used to assist with drafting and editorial revision of port
 \end{thebibliography}
 
 \begin{IEEEbiographynophoto}{Juan Benavides J.}
-Juan Benavides J. is an independent researcher working on cryptographic implementation, exact arithmetic, and reproducible correctness analysis. His current work focuses on auditable reference implementations and verification methods for lattice-based cryptography.
+is an independent researcher working on cryptographic implementation, exact arithmetic, and reproducible correctness analysis. His current work focuses on auditable reference implementations and verification methods for lattice-based cryptography.
 \end{IEEEbiographynophoto}
 
 \end{document}
