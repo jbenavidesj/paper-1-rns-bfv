@@ -1,32 +1,32 @@
 % Supplementary mathematical material for the Paper 1 IEEE Transactions on Computers submission.
 % This file is intended to be submitted as a separate supplementary PDF.
-\\documentclass[journal]{IEEEtran}
+\documentclass[journal]{IEEEtran}
 
-\\usepackage{cite}
-\\usepackage{amsmath,amssymb}
-\\usepackage{graphicx}
-\\usepackage{booktabs}
-\\usepackage{url}
-\\usepackage[hidelinks]{hyperref}
-\\usepackage{microtype}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
 
-\\hypersetup{
+\hypersetup{
   pdftitle={Supplementary Mathematical Material for an Experimental RNS-BFV Implementation},
   pdfauthor={Juan Benavides J.}
 }
 
-\\title{Supplementary Mathematical Material for\\
+\title{Supplementary Mathematical Material for\\
 An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication and Reproducible Correctness Audits}
-\\author{Juan Benavides J.}
+\author{Juan Benavides J.}
 
-\\begin{document}
-\\maketitle
+\begin{document}
+\maketitle
 
-\\begin{abstract}
+\begin{abstract}
 This separate supplement collects the detailed divisor-counting argument for the independent-prime negacyclic-product audit and the parameter-specific correctness derivation for one BFV multiplication followed by gadget relinearization. All conclusions remain conditional on the canonical-lift, bounded-support, fixed-candidate, and challenge-selection assumptions stated below. This supplement does not add a production security claim or an arbitrary-depth correctness theorem.
-\\end{abstract}
+\end{abstract}
 
-\\section{Detailed independent-prime verification argument}
+\section{Detailed independent-prime verification argument}
 The notation and implementation setting are those of the accompanying main paper. In particular, the polynomial modulus is $X^N+1$, the inputs are canonical coefficient vectors in $[0,Q)^N$, and the auxiliary NTT/CRT producer is distinct from the independent audit-prime set.
 
 The auxiliary-CRT producer reconstructs an exact integer negacyclic product from its nine-prime basis. To check a complete candidate without repeating that reconstruction, we add a separate modular audit using a prime outside the producer's \texttt{AUX\_Q} set. The audit receives canonical input vectors $a,b\in[0,Q)^N$ and a candidate vector $c\in\mathbb Z^N$. It enforces the candidate coefficient bound derived below, validates the audit modulus as prime, verifies that its root has exact order $2N$, computes the negacyclic product modulo that prime by NTT, and compares every candidate coefficient modulo the same prime. The audit neither reconstructs the exact product nor chooses its own challenge prime.
@@ -59,7 +59,7 @@ For illustration, a hypothetical pool of $M=2^{20}$ distinct eligible primes giv
 
 The audit benchmark at $N=8192$ measures prime/root validation, residue conversion, two forward NTTs, pointwise multiplication, inverse NTT, and coefficient comparison; candidate production is outside the timed region. The hosted-runner timing is exploratory and is not a controlled comparison with an alternative BFV implementation.
 
-\\section{Full correctness derivation for one multiplication and relinearization}
+\section{Full correctness derivation for one multiplication and relinearization}
 The derivation below expands the phase, rounding, plaintext-wrap, quotient, and gadget-relinearization terms. It applies to the caller-sample reference API and the stated deterministic support bounds; it does not model production sampling.
 
 The argument uses the canonical coefficient lifts in \([0,Q)\) used by the BigInt reference path. All polynomial products are negacyclic in \(\mathbb Z[X]/(X^N+1)\), unless a modular congruence is stated. Write \(\|f\|_\infty\) for the largest absolute coefficient and \(\|f\|_1\) for the sum of absolute coefficient values. We use
@@ -270,4 +270,4 @@ This establishes the sufficient inequality conditional on the stated support and
 
 Independent mathematical review remains necessary before submission.
 
-\\end{document}
+\end{document}
