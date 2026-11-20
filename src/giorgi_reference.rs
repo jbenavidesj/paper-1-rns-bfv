@@ -62,6 +62,7 @@ pub fn evaluate_negacyclic_product(
     f: &[BigInt], g: &[BigInt], alpha: u64, q: u64,
 ) -> Result<u64, String> {
     if f.len() != N || g.len() != N { return Err(format!("expected N={N} coefficients")); }
+    validate_integer_lift_statement(f, g, None)?;
     if q < 3 || !is_prime_u64(q) { return Err("q must be prime".into()); }
     if alpha >= q { return Err("alpha must be in [0,q)".into()); }
 
@@ -178,6 +179,19 @@ mod tests {
         for alpha in [0, 1, 2, 17, GIORGI_BENCH_PRIME-1] {
             assert!(verify_negacyclic_product_at(&f, &g, &h, alpha, GIORGI_BENCH_PRIME).unwrap());
         }
+    }
+
+    #[test]
+    fn dense_n8192_binomial_evaluation_matches_exact_product() {
+        let f: Vec<BigInt> = (0..N).map(|i| BigInt::from((i as u64 * 7919 + 17) % 1_000_003)).collect();
+        let g: Vec<BigInt> = (0..N).map(|i| BigInt::from((i as u64 * 104729 + 29) % 1_000_033)).collect();
+        let h = poly_negacyclic_mul_auxiliary_crt(&f, &g).unwrap();
+        for alpha in [0, 1, 2, 17, GIORGI_BENCH_PRIME-1] {
+            assert!(verify_negacyclic_product_at(&f, &g, &h, alpha, GIORGI_BENCH_PRIME).unwrap());
+        }
+        let mut altered = h.clone();
+        altered[0] += 1;
+        assert!(!verify_negacyclic_product_at(&f, &g, &altered, 17, GIORGI_BENCH_PRIME).unwrap());
     }
 
     #[test]
