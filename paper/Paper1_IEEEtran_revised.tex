@@ -208,7 +208,7 @@ Thus the reference arithmetic satisfies the stated one-multiplication-plus-relin
 
 The result is parameter-specific; it is not an arbitrary-depth theorem, a sampler audit, a production-key validation, or a security estimate. The full phase expansion, quotient derivation, rounding-residual accounting, gadget decomposition, and exact integer recomputation are provided in the separate supplementary material and the repository audit script. Independent mathematical review remains necessary before submission.
 
-\section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}}
+\section{Evaluation-key structure and security limitations}\label{evaluation-key-structure-and-security-limitations}
 
 The arithmetic and correctness claims in this paper are support-based. The correctness analysis assumes error support \([-2,2]\); the repository does not contain an executable random test sampler for this distribution. The Rust APIs accept caller-supplied samples and do not implement a production sampler. Any distributional calculation below that assumes a centered-binomial \(\eta=2\) law is therefore a conditional model calculation, not a description of the executed reference sampler. This distinction must be maintained when interpreting variance or probability-mass claims.
 
