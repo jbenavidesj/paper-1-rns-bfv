@@ -10,8 +10,8 @@ use lattice_fhe_ppml::{
 };
 
 fn inputs() -> (Vec<BigInt>, Vec<BigInt>, Vec<BigInt>) {
-    let a = (0..N).map(|i| BigInt::from((i as u64 * 7919 + 17) % 1_000_003)).collect();
-    let b = (0..N).map(|i| BigInt::from((i as u64 * 104729 + 29) % 1_000_033)).collect();
+    let a: Vec<BigInt> = (0..N).map(|i| BigInt::from((i as u64 * 7919 + 17) % 1_000_003)).collect();
+    let b: Vec<BigInt> = (0..N).map(|i| BigInt::from((i as u64 * 104729 + 29) % 1_000_033)).collect();
     let h = poly_negacyclic_mul_auxiliary_crt(&a, &b).unwrap();
     (a,b,h)
 }
