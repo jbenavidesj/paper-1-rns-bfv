@@ -8,6 +8,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Package versioned repository snapshot
+        run: |
+          mkdir -p build/package
+          git archive --format=zip --prefix=paper1_rust_harness_reconstructed/ --output=build/package/paper1_rust_harness_reconstructed.zip HEAD
+      - name: Upload reconstructed Rust harness source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper1-rust-harness-reconstructed
+          path: build/package/paper1_rust_harness_reconstructed.zip
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
