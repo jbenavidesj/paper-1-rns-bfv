@@ -60,6 +60,16 @@ cargo bench --bench bfv_n8192 --bench asymred
 
 The current successful CI run is [run 64](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44436174308); historical run-17 measurements remain documented in `docs/benchmark_results_run17.md`.
 
+## Relationship to the doctoral research project
+
+This repository is maintained as a **complementary publication**. It does **not** form part of the central body of publications for the doctoral dissertation and should not be interpreted as the doctoral project's main research repository.
+
+The central doctoral research project, *A Unified Lattice-Based Framework for Post-Quantum Cryptography and Privacy-Preserving Machine Learning*, is maintained separately at:
+
+[https://github.com/jbenavidesj/lattice-fhe-ppml](https://github.com/jbenavidesj/lattice-fhe-ppml)
+
+The two repositories have separate GitHub identities and purposes. This Paper 1 repository documents its own reconstructed experimental artifact and validation materials.
+
 ## Intended use
 
 This repository is an experimental research artifact for correctness auditing and reproducibility. It is not a production cryptographic library and should not be used to protect sensitive data.
