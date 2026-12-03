@@ -10,7 +10,7 @@ Run:
 python3 scripts/verify_bfv_bound.py
 ```
 
-The script uses integer-only ceiling division and assertions for the parameter identities, each term, the aggregate, and the sufficient decoding inequality.
+The script uses exact integer division (floor for the integer quotient bound and ceiling where a term requires an upper rounding) and assertions for the parameter identities, each term, the aggregate, and the sufficient decoding inequality.
 
 ## Parameters
 
@@ -22,7 +22,7 @@ N=8192,quad t=65537,quad r=2539,quad Q=42124916563059935412759018558916447294520
 Q=tDelta+r,quad Delta=lfloor Q/tfloor.
 ]
 
-The coefficient bounds are (M=32768), (E=4N+2=32770), and (K=8194). Gadget parameters are (B=2^{16}), (L=14). The phase-error bound (E) is conditional on the stated ternary and error-support assumptions; the script does not establish those assumptions experimentally.
+The coefficient bounds are (M=32768), (E=4N+2=32770), and the tightened canonical quotient bound (K=8193). Gadget parameters are (B=2^{16}), (L=14). The phase-error bound (E) is conditional on the stated ternary and error-support assumptions; the script does not establish those assumptions experimentally.
 
 ## Quotient bound
 
@@ -59,14 +59,14 @@ The independently reconstructed terms are:
 | (lceilDelta rP_{max}/Qceil) | 340,773,611,600 |
 | (lceil tDelta C_{max}/Qceil) | 17,593,259,786,240 |
 | (lceil tF_{max}/Qceil) | 1 |
-| (r(2NMK)) | 11,169,366,322,184,192 |
-| (t(2NEK)) | 288,322,740,765,655,040 |
+| (r(2NMK)) | 11,168,003,206,938,624 |
+| (t(2NEK)) | 288,287,553,709,178,880 |
 | (lceil(1+N+N^2)/2ceil) | 33,558,529 |
 
 Thus
 
 [
-E_{m mult}le299510381928409661.
+E_{m mult}le299473831756687933.
 ]
 
 The relinearization residual bound is
@@ -78,7 +78,7 @@ E_{m ks}le L N(B-1)2=15032156160.
 Therefore
 
 [
-oxed{E_{m total}le299510396960565821.}
+oxed{E_{m total}le299473846788844093.}
 ]
 
 ## Decoding check
@@ -94,7 +94,7 @@ tE_{m total}+rM<Q/2.
 Its left-hand side is
 
 [
-19629012885604685408829,
+19626617497000558520893,
 ]
 
 which is strictly below (Q/2). The script's exact integer margin is positive.
@@ -103,14 +103,14 @@ More explicitly, the exact doubled margin is
 
 [
 Q-2(tE_{\\rm total}+rM)
-=421249165630599354127590185589164472945208428988521633580158544775>0.
+=421249165630599354127590185589164472945208428993312410788412320647>0.
 ]
 
 Equivalently, the distance from the left-hand side to (Q/2) is
 
 [
 Q/2-(tE_{\\rm total}+rM)
-=210624582815299677063795092794582236472604214494260816790079272387>0.
+=210624582815299677063795092794582236472604214496656205394206160323>0.
 ]
 
 ## Superseded manuscript figure
@@ -198,8 +198,8 @@ coefficient magnitude at most \(1/2\),
 
 For the configured parameters, the seven integer ceilings are
 340773614059, 340773611600, 17593259786240, 1,
-11169366322184192, 288322740765655040, and 33558529. Their sum is
-299510381928409661. The script checks these integer values and their sum;
+11168003206938624, 288287553709178880, and 33558529. Their sum is
+299473831756687933. The script checks these integer values and their sum;
 the algebraic expansion and norm inequalities are the mathematical
 justification, not the script alone.
 
@@ -228,7 +228,7 @@ E_{\rm total}=299510381928409661+15032156160
 and the sufficient decoding test is
 \[
 tE_{\rm total}+rM
-=19629012885604685408829<Q/2.
+=19626617497000558520893<Q/2.
 \]
 This is a one-multiplication/one-relinearization result under the explicit
 support and canonical-lift assumptions. It does not establish arbitrary
