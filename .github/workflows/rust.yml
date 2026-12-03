@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: paper1-rust-${{ github.event.pull_request.head.sha || github.sha }}
+  group: paper1-rust-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
