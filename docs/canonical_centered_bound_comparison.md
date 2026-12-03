@@ -2,7 +2,7 @@
 
 ## Scope
 
-This note compares the integer quotient bounds for canonical and centered representatives under the same BFV phase, message/error supports, multiplication expansion, rounding-residual bound, and relinearization model. The centered calculation is a mathematical comparator only. The repository's Rust multiplication path validates and uses canonical input lifts; no centered-lift implementation is claimed.
+This note compares the integer quotient bounds for canonical and centered representatives under the same BFV phase, message/error supports, multiplication expansion, rounding-residual bound, and relinearization model. The primary Rust BFV tensor-and-scale path validates and uses canonical input lifts. The source also exposes `bfv_tensor_scale_round_auxiliary_signed` and the lower-level signed auxiliary-CRT multiplier as diagnostic/reference routines for signed integer lifts. These routines do not replace the canonical BFV API or establish a complete centered-representative encryption/evaluation workflow; the centered bound remains a mathematical comparator for the primary path.
 
 ## Quotient bounds
 
@@ -56,7 +56,7 @@ The centered comparator reduces this conservative total error budget by approxim
 
 1. This is a like-for-like recomputation of analytical bounds, not a comparison of measured ciphertext outputs.
 2. The canonical result \(K=8193\) is the applicable bound for the current Rust path, which validates canonical coefficients.
-3. The centered result \(K=4096\) is not implemented in the Rust path and must not be described as an experimental result of the current code.
+3. The centered result \(K=4096\) is not the bound for the primary canonical-input BFV path. A signed-lift tensor-and-scale diagnostic/reference routine exists in Rust, but it is not integrated as a complete alternative BFV workflow and its existence alone does not validate an end-to-end centered convention.
 4. The arithmetic difference follows from the smaller centered representatives and resulting quotient bound. Centered representatives are established BFV practice; this observation alone is not a novelty claim.
 5. Canonical and centered tensor-and-scale outputs can differ modulo \(Q\). A centered implementation would be a distinct representative-level multiplication path and would require its own implementation tests and exact CRT reconstruction checks.
 6. Both bounds remain conditional on the same ternary/error support and evaluation-key residual assumptions. Neither proves sampler behavior, production key generation, constant-time behavior, or cryptographic security.
