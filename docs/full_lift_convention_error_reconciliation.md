@@ -19,39 +19,41 @@ This note derives the one-multiplication error expansion separately for each lif
 ## 2. Phase decomposition and quotient bounds
 
 For either convention, write the integer-lift phase as
-[
-c_0+c_1s=Delta m+e+Qk.
-]
+\[
+c_0+c_1s=\Delta m+e+Qk.
+\]
 The centered phase has
-[
-c_0^circ+c_1^circ s=Delta m+e+Qk^circ,
-quad
-k^circ=k-(alpha_{c_0}+alpha_{c_1}s).
-]
-Thus (m) and (e) are unchanged, but the quotient is not.
+\[
+c_0^\circ+c_1^\circ s=\Delta m+e+Qk^\circ,
+\quad
+k^\circ=k-(\alpha_{c_0}+\alpha_{c_1}s).
+\]
+Thus \(m\) and \(e\) are unchanged, but the quotient is not.
 
-Assume \(\|s\|_1\le N\), \(\|m\|_\infty\le M\), and \(\|e\|_\infty\le E\). For canonical lifts, the coefficientwise estimate gives
+Assume \(\|s\|_1\le N\), \(\|m\|_\infty\le M\), and
+\(\|e\|_\infty\le E\). For canonical lifts,
 \[
 Q\|k\|_\infty\le (N+1)(Q-1)+\Delta M+E.
 \]
-Since \(k\) has integer coefficients and the quotient is nonintegral for the configured parameters,
+Since the coefficients of \(k\) are integers,
 \[
 K_{\rm can}=
-\left\lfloor\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rfloor.
+\left\lfloor
+\frac{(N+1)(Q-1)+\Delta M+E}{Q}
+\right\rfloor.
 \]
 For centered lifts, \(\|\widetilde c_j\|_\infty\le(Q-1)/2\), so
 \[
-Q\|k^{\rm cen}\|_\infty
-\le (N+1)(Q-1)/2+\Delta M+E,
+Q\|k^\circ\|_\infty\le (N+1)(Q-1)/2+\Delta M+E,
 \]
-and, again using integrality,
+and integrality gives
 \[
 K_{\rm cen}=
-\left\lfloor\frac{(N+1)(Q-1)/2+\Delta M+E}{Q}\right\rfloor.
+\left\lfloor
+\frac{(N+1)(Q-1)/2+\Delta M+E}{Q}
+\right\rfloor.
 \]
-For the parameters in Section 5 these evaluate to \(K_{\rm can}=8193\) and \(K_{\rm cen}=4096\), respectively.
-These bounds follow coefficientwise from the negacyclic convolution inequality
-(|c_1s|_inftyle|c_1|_infty|s|_1).
+For the configured parameters these evaluate to \(8193\) and \(4096\), respectively. Both divisions have nonzero remainders; the floor is therefore the tightest integer upper bound, whereas the previous ceilings were safe but one unit looser.
 
 ## 3. Expansion for either lift convention
 
