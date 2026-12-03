@@ -350,4 +350,60 @@ mod tests {
         }
         assert!(any_nonzero_error);
     }
+
+    #[test]
+    fn dense_ternary_secret_relinearizes_full_n8192_ciphertext_with_bounded_phase_error() {
+        let mut rng = StdRng::seed_from_u64(0xD3E5_F2026);
+        let q = ciphertext_modulus();
+        let secret: Vec<BigInt> = (0..N)
+            .map(|i| BigInt::from(if i % 2 == 0 { 1 } else { -1 }))
+            .collect();
+        let eval_key = generate_evaluation_key(&secret, &q, &mut rng).unwrap();
+
+        let c0 = vec![BigInt::zero(); N];
+        let c1 = vec![BigInt::zero(); N];
+        let c2: Vec<BigInt> = (0..N)
+            .map(|i| BigInt::from((i as u64 * 104729 + 65521) % 1_000_003))
+            .collect();
+
+        let (r0, r1) =
+            bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
+
+        // Independently compute the original phase c2*s^2.
+        let secret_canonical: Vec<BigInt> =
+            secret.iter().map(|x| mod_q(x.clone(), &q)).collect();
+        let secret_square =
+            poly_negacyclic_mul_auxiliary_crt(&secret_canonical, &secret_canonical)
+                .unwrap()
+                .into_iter()
+                .map(|x| mod_q(x, &q))
+                .collect::<Vec<_>>();
+        let expected_phase =
+            poly_negacyclic_mul_auxiliary_crt(&c2, &secret_square)
+                .unwrap()
+                .into_iter()
+                .map(|x| mod_q(x, &q))
+                .collect::<Vec<_>>();
+        let r1s =
+            poly_negacyclic_mul_auxiliary_crt(&r1, &secret_canonical).unwrap();
+        let phase = (0..N)
+            .map(|i| mod_q(&r0[i] + &r1s[i], &q))
+            .collect::<Vec<_>>();
+
+        // The key-switching error is sum_j digit_j(c2) * e_j.
+        let bound = BigInt::from(CBD_ETA2_BOUND)
+            * BigInt::from(GADGET_LEVELS)
+            * BigInt::from(N)
+            * BigInt::from(GADGET_BASE - 1);
+        for i in 0..N {
+            let difference = mod_q(&phase[i] - &expected_phase[i], &q);
+            let centered = if difference > &q / 2 {
+                difference - &q
+            } else {
+                difference
+            };
+            assert!(centered.abs() <= bound);
+        }
+    }
+
 }
