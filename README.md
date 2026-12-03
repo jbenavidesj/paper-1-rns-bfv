@@ -41,7 +41,7 @@ Run 64 printed fresh Criterion estimates (AsymRed 4.8426–4.8613 ns; auxiliary-
 ## Important limitations
 
 - The original source archive was not recovered; this package is not byte-identical to it.
-- The `eval_key` module now provides rejection-sampled uniform coefficients, a CBD-eta2 error sampler, and a 14-level evaluation-key generator for the configured ciphertext modulus. Its convenience entry point uses `OsRng`; the lower-level API accepts a caller-provided RNG implementing `RngCore + CryptoRng`. The secret polynomial is supplied by the caller; secret-key generation is not implemented.
+- The `eval_key` module now provides rejection-sampled uniform coefficients, a CBD-eta2 error sampler, and a 14-level evaluation-key generator for the configured ciphertext modulus. Its convenience entry point uses `OsRng`; the lower-level API accepts a caller-provided RNG implementing `RngCore + CryptoRng`. The secret polynomial is supplied by the caller and is required to be ternary (coefficients in {-1, 0, 1}), which is the precondition for the documented key-switching error bound; non-ternary inputs are rejected. Secret-key generation is not implemented.
 - The generic public-key and encryption routines continue to accept caller-supplied samples. The new evaluation-key routines do not turn the reconstructed harness into a production BFV implementation.
 - The tests include a toy caller-sample BFV encrypt/decrypt roundtrip and an N=8192 arithmetic/relinearization phase identity; they are not an end-to-end production BFV evaluation.
 - No constant-time, side-channel resistance, security level, or production-readiness claim is made.
