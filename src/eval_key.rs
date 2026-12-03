@@ -82,7 +82,9 @@ pub fn sample_cbd_eta2<R: RngCore + CryptoRng>(
 /// Generate the 14 evaluation-key pairs (b_j,a_j), with
 /// b_j = B^j*s^2 - a_j*s + e_j (mod Q).
 ///
-/// The secret polynomial is caller supplied. The RNG must be a CSPRNG.
+/// The secret polynomial is caller supplied and must be ternary (coefficients
+/// in {-1, 0, 1}); this precondition is required by the documented
+/// key-switching error bound. The RNG must be a CSPRNG.
 /// The returned pair ordering matches bfv_relinearize_auxiliary.
 pub fn generate_evaluation_key<R: RngCore + CryptoRng>(
     secret: &[BigInt],
@@ -94,6 +96,9 @@ pub fn generate_evaluation_key<R: RngCore + CryptoRng>(
     }
     if secret.len() != N {
         return Err(format!("secret polynomial must have exactly N={N} coefficients"));
+    }
+    if secret.iter().any(|x| x.abs() > BigInt::from(1u8)) {
+        return Err("secret polynomial coefficients must be ternary (-1, 0, or 1)".into());
     }
 
     // The auxiliary multiplier accepts canonical representatives. Normalize
@@ -157,6 +162,9 @@ pub fn recover_evaluation_key_error(
     }
     if b.len() != N || a.len() != N || secret.len() != N {
         return Err(format!("all polynomials must have exactly N={N} coefficients"));
+    }
+    if secret.iter().any(|x| x.abs() > BigInt::from(1u8)) {
+        return Err("secret polynomial coefficients must be ternary (-1, 0, or 1)".into());
     }
     if b.iter().any(|x| x.is_negative() || x >= q) {
         return Err("evaluation-key b coefficients must be canonical in [0,Q)".into());
@@ -312,6 +320,23 @@ mod tests {
                     && x <= &BigInt::from(CBD_ETA2_BOUND)
             }));
         }
+    }
+
+    #[test]
+    fn evaluation_key_apis_reject_non_ternary_secret_coefficients() {
+        let mut rng = StdRng::seed_from_u64(0x7E2A_2026);
+        let q = ciphertext_modulus();
+        let mut secret = vec![BigInt::zero(); N];
+        secret[0] = BigInt::from(2);
+        assert!(generate_evaluation_key(&secret, &q, &mut rng).is_err());
+
+        let valid = vec![BigInt::zero(); N];
+        let mut non_ternary = valid.clone();
+        non_ternary[0] = BigInt::from(-2);
+        let key_poly = vec![BigInt::zero(); N];
+        assert!(recover_evaluation_key_error(
+            &key_poly, &key_poly, &non_ternary, 0, &q
+        ).is_err());
     }
 
     #[test]
