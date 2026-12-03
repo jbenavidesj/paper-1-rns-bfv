@@ -1,8 +1,9 @@
 //! Cryptographically secure sampling and evaluation-key generation.
 //!
 //! The secret polynomial is supplied by the caller. Uniform coefficients are
-//! sampled by rejection sampling from the operating-system CSPRNG, and error
-//! coefficients use the centered binomial distribution CBD_eta with eta=2.
+//! sampled by rejection sampling from a caller-provided cryptographic RNG; the
+//! convenience entry point uses the operating-system CSPRNG. Error coefficients
+//! use the centered binomial distribution CBD_eta with eta=2.
 //! This module does not implement secret-key generation or claim a security
 //! level for the reconstructed BFV harness.
 
@@ -223,6 +224,48 @@ mod tests {
                 "observed {count} samples; expected approximately {expected:.0}"
             );
         }
+    }
+
+    struct WordSequenceRng {
+        words: Vec<u32>,
+        position: usize,
+    }
+
+    impl RngCore for WordSequenceRng {
+        fn next_u32(&mut self) -> u32 {
+            let word = self.words[self.position];
+            self.position += 1;
+            word
+        }
+        fn next_u64(&mut self) -> u64 {
+            self.next_u32() as u64 | ((self.next_u32() as u64) << 32)
+        }
+        fn fill_bytes(&mut self, dest: &mut [u8]) {
+            for chunk in dest.chunks_mut(4) {
+                let bytes = self.next_u32().to_le_bytes();
+                chunk.copy_from_slice(&bytes[..chunk.len()]);
+            }
+        }
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand::Error> {
+            self.fill_bytes(dest);
+            Ok(())
+        }
+    }
+
+    impl CryptoRng for WordSequenceRng {}
+
+    #[test]
+    fn cbd_eta2_maps_every_four_bit_pattern_exactly() {
+        // The eight nibbles of these two words enumerate all values 0..=15.
+        let mut rng = WordSequenceRng {
+            words: vec![0x7654_3210, 0xFEDC_BA98],
+            position: 0,
+        };
+        let samples = sample_cbd_eta2(16, &mut rng).unwrap();
+        let expected = [0, 1, 1, 2, -1, 0, 0, 1, -1, 0, 0, 1, -2, -1, -1, 0];
+        let actual: Vec<i64> = samples.iter().map(|x| x.to_i64().unwrap()).collect();
+        assert_eq!(actual, expected);
+        assert_eq!(rng.position, 2);
     }
 
     struct ByteSequenceRng {
