@@ -2,6 +2,7 @@ name: Paper 1 Rust validation
 
 on:
   push:
+    branches: [main]
     paths:
       - "src/**"
       - "tests/**"
@@ -26,6 +27,7 @@ concurrency:
 jobs:
   rust-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
