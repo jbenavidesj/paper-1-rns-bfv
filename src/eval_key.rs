@@ -70,11 +70,19 @@ pub fn sample_cbd_eta2<R: RngCore + CryptoRng>(
         return Err("polynomial length must be nonzero".into());
     }
     let mut out = Vec::with_capacity(n);
-    for _ in 0..n {
-        let byte = rng.next_u32() as u8;
-        let positive = (byte & 1) + ((byte >> 1) & 1);
-        let negative = ((byte >> 2) & 1) + ((byte >> 3) & 1);
-        out.push(BigInt::from(positive as i64 - negative as i64));
+    while out.len() < n {
+        // Each coefficient consumes four independent bits; one u32 yields
+        // up to eight coefficients without discarding the remaining bits.
+        let word = rng.next_u32();
+        for shift in (0..32).step_by(4) {
+            let nibble = ((word >> shift) & 0x0f) as u8;
+            let positive = (nibble & 1) + ((nibble >> 1) & 1);
+            let negative = ((nibble >> 2) & 1) + ((nibble >> 3) & 1);
+            out.push(BigInt::from(positive as i64 - negative as i64));
+            if out.len() == n {
+                break;
+            }
+        }
     }
     Ok(out)
 }
@@ -194,13 +202,26 @@ mod tests {
     use rand::SeedableRng;
 
     #[test]
-    fn cbd_eta2_has_exact_support_and_nonzero_samples() {
+    fn cbd_eta2_has_expected_support_and_empirical_frequencies() {
         let mut rng = StdRng::seed_from_u64(0xCBD2_2026);
         let samples = sample_cbd_eta2(100_000, &mut rng).unwrap();
         assert!(samples.iter().all(|x| x >= &BigInt::from(-2) && x <= &BigInt::from(2)));
-        assert!(samples.iter().any(|x| !x.is_zero()));
-        for value in -2i64..=2 {
-            assert!(samples.iter().any(|x| x == &BigInt::from(value)));
+
+        // CBD_eta=2 has probabilities [1, 4, 6, 4, 1] / 16
+        // for outcomes [-2, -1, 0, 1, 2], respectively.
+        let probabilities = [1.0 / 16.0, 4.0 / 16.0, 6.0 / 16.0, 4.0 / 16.0, 1.0 / 16.0];
+        let mut counts = [0usize; 5];
+        for sample in &samples {
+            let index = (sample + BigInt::from(2)).to_usize().unwrap();
+            counts[index] += 1;
+        }
+        for (count, probability) in counts.iter().zip(probabilities) {
+            let expected = samples.len() as f64 * probability;
+            let standard_deviation = (samples.len() as f64 * probability * (1.0 - probability)).sqrt();
+            assert!(
+                (*count as f64 - expected).abs() <= 6.0 * standard_deviation,
+                "observed {count} samples; expected approximately {expected:.0}"
+            );
         }
     }
 
