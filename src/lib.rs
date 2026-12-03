@@ -4,8 +4,12 @@
 //! API-audit, parameter, and proof artifacts. It is NOT byte-identical to
 //! the unavailable `paper1_rust_harness_eta2_aligned.zip`.
 //!
-//! Sampling is deliberately caller-supplied. This crate does not provide a
-//! production RNG, CBD sampler, key generator, or security implementation.
+//! The `eval_key` module provides rejection-sampled uniform coefficients,
+//! CBD-eta2 errors, and evaluation-key generation using a caller-supplied
+//! secret polynomial and a cryptographically secure RNG. Generic public-key
+//! and encryption APIs still accept caller-supplied samples. This crate does
+//! not implement secret-key generation or claim production cryptographic
+//! security or side-channel resistance.
 
 pub mod asymred;
 pub mod eval_key;
