@@ -9,7 +9,7 @@ N = 8192
 M = 32768
 t = 65537
 r = 2539
-K = 8194
+K = 8193
 E = 4 * N + 2
 B = 1 << 16
 L = 14
@@ -28,7 +28,9 @@ assert Delta * t + r == Q
 
 # Canonical-lift quotient bound.
 K_numerator = (Q - 1) * (N + 1) + Delta * M + E
-K_bound = ceil_div(K_numerator, Q)
+K_remainder = K_numerator % Q
+K_bound = K_numerator // Q
+assert 0 < K_remainder < Q
 assert K_bound == K
 assert Delta * M + E < Q
 
@@ -60,18 +62,18 @@ expected = {
     "Delta_r_over_Q_P": 340_773_611_600,
     "t_Delta_over_Q_C": 17_593_259_786_240,
     "t_over_Q_F": 1,
-    "r_mk": 11_169_366_322_184_192,
-    "t_ek": 288_322_740_765_655_040,
+    "r_mk": 11_168_003_206_938_624,
+    "t_ek": 288_287_553_709_178_880,
     "rounding_rho": 33_558_529,
 }
 assert terms == expected, (terms, expected)
-assert E_mult == 299_510_381_928_409_661
+assert E_mult == 299_473_831_756_687_933
 assert E_ks == 15_032_156_160
-assert E_total == 299_510_396_960_565_821
+assert E_total == 299_473_846_788_844_093
 assert decoding_margin > 0
 
 print(f"Q={Q}\nt={t}\nr={r}\nDelta={Delta}")
-print(f"E={E}; K={K}; H_max={H_max}")
+print(f"E={E}; K={K}; K_remainder={K_remainder}; H_max={H_max}")
 print("\nTerm bounds:")
 for name, value in terms.items():
     print(f"{name:24s} {value}")

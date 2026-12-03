@@ -170,8 +170,8 @@ Q\|k\|_\infty\le(N+1)(Q-1)+\Delta M+E.
 Thus
 \[
 \|k\|_\infty\le
-\left\lceil\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rceil
-=8194=:K.
+\left\lfloor\frac{(N+1)(Q-1)+\Delta M+E}{Q}\right\rfloor
+=8193=:K.
 \]
 This quotient bound depends on the canonical-lift convention.
 
@@ -255,16 +255,16 @@ Using \(\|s\|_1\le N\), \(\|s^2\|_1\le N^2\), and the negacyclic convolution ine
 &\left\lceil\frac{\Delta rP_{\max}}Q\right\rceil=340773611600,\\
 &\left\lceil\frac{t\Delta C_{\max}}Q\right\rceil=17593259786240,\\
 &\left\lceil\frac{tF_{\max}}Q\right\rceil=1,\\
-&2rNMK=11169366322184192,\\
-&2tNEK=288322740765655040,\\
+&2rNMK=11168003206938624,\\
+&2tNEK=288287553709178880,\\
 &\left\lceil\frac{1+N+N^2}{2}\right\rceil=33558529.
 \end{aligned}
 \]
 The final term bounds \(\rho_0+\rho_1s+\rho_2s^2\). Their sum gives
 \[
-\|E_{\rm mult}\|_\infty\le299510381928409661.
+\|E_{\rm mult}\|_\infty\le299473831756687933.
 \]
-The Python script checks the integer ceilings and aggregate. It does not by itself prove the phase expansion or the support assumptions.
+The Python script checks the integer quotient bound (using integrality) and the conservative term ceilings and aggregate. It does not by itself prove the phase expansion or the support assumptions.
 
 \subsection{Gadget relinearization and decoding}
 
@@ -306,8 +306,8 @@ Combining the bounds,
 \[
 \begin{aligned}
 E_{\rm total}
-&=299510381928409661+15032156160\\
-&=299510396960565821.
+&=299473831756687933+15032156160\\
+&=299473846788844093.
 \end{aligned}
 \]
 If the final phase is \(\Delta m_{12}+\varepsilon\), then
@@ -329,12 +329,12 @@ tE_{\rm total}+rM<Q/2.
 For the configured values,
 \[
 tE_{\rm total}+rM
-=19629012885604685408829<Q/2.
+=19626617497000558520893<Q/2.
 \]
 The exact doubled decoding margin is
 \[
 Q-2(tE_{\rm total}+rM)
-=421249165630599354127590185589164472945208428988521633580158544775>0.
+=421249165630599354127590185589164472945208428993312410788412320647>0.
 \]
 This establishes the sufficient inequality conditional on the stated support and lift assumptions. It is a parameter-specific bound for one multiplication followed by one relinearization, not a sampler audit, security estimate, or arbitrary-depth correctness theorem. The complete arithmetic recomputation is in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger bound was not reproduced and is not used here.
 

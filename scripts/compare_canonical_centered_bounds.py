@@ -5,8 +5,6 @@ This is an integer-only bound comparison. It does not change the ciphertext
 scheme, sample distributions, or the existing canonical-lift implementation.
 The centered case is a mathematical comparator, not an implemented code path.
 """
-from math import ceil
-
 N = 8192
 M = 32768
 T = 65537
@@ -31,7 +29,9 @@ assert T * DELTA + R == Q
 def compute(label: str, lift_abs_bound: int):
     # Q*k = c0 + c1*s - Delta*m - e.
     k_num = (N + 1) * lift_abs_bound + DELTA * M + E
-    K = ceil_div(k_num, Q)
+    K_remainder = k_num % Q
+    K = k_num // Q
+    assert 0 < K_remainder < Q
 
     H = ceil_div(N * M * M + M, T)
     P = N * M * M
@@ -55,6 +55,7 @@ def compute(label: str, lift_abs_bound: int):
     return {
         "label": label,
         "K": K,
+        "K_remainder": K_remainder,
         "terms": terms,
         "E_mult": E_mult,
         "E_ks": E_ks,
@@ -67,10 +68,10 @@ def compute(label: str, lift_abs_bound: int):
 canonical = compute("canonical", Q - 1)
 centered = compute("centered", (Q - 1) // 2)
 
-assert canonical["K"] == 8194
-assert centered["K"] == 4097
-assert canonical["E_total"] == 299510396960565821
-assert centered["E_total"] == 149764343416646205
+assert canonical["K"] == 8193
+assert centered["K"] == 4096
+assert canonical["E_total"] == 299473846788844093
+assert centered["E_total"] == 149727793244924477
 assert canonical["E_ks"] == centered["E_ks"] == 15032156160
 assert all(
     canonical["terms"][name] == centered["terms"][name]
@@ -79,8 +80,10 @@ assert all(
         "t_over_Q_F", "rounding_rho"
     )
 )
-assert centered["terms"]["r_mk"] * 2 == canonical["terms"]["r_mk"]
-assert centered["terms"]["t_ek"] * 2 == canonical["terms"]["t_ek"]
+assert canonical["terms"]["r_mk"] == R * (2 * N * M * 8193)
+assert centered["terms"]["r_mk"] == R * (2 * N * M * 4096)
+assert canonical["terms"]["t_ek"] == T * (2 * N * E * 8193)
+assert centered["terms"]["t_ek"] == T * (2 * N * E * 4096)
 
 reduction_num = canonical["E_total"] - centered["E_total"]
 reduction_den = canonical["E_total"]
@@ -88,6 +91,7 @@ print(f"Q={Q}\nT={T}\nDelta={DELTA}\nR={R}\nN={N}\nM={M}\nE={E}")
 for result in (canonical, centered):
     print(f"\n[{result['label']}]")
     print(f"K={result['K']}")
+    print(f"K_remainder={result['K_remainder']}")
     for name, value in result["terms"].items():
         print(f"{name}={value}")
     print(f"E_mult={result['E_mult']}")
