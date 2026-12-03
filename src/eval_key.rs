@@ -7,7 +7,7 @@
 //! level for the reconstructed BFV harness.
 
 use num_bigint::{BigInt, Sign};
-use num_traits::{Signed, Zero};
+use num_traits::{Signed, ToPrimitive, Zero};
 use rand::rngs::OsRng;
 use rand::{CryptoRng, RngCore};
 
