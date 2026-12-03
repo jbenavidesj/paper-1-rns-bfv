@@ -132,7 +132,7 @@ pub fn generate_evaluation_key<R: RngCore + CryptoRng>(
     Ok(eval_key)
 }
 
-/// Convenience production entry point backed by the operating-system CSPRNG.
+/// Convenience entry point backed by the operating-system CSPRNG (`OsRng`).
 pub fn generate_evaluation_key_os(
     secret: &[BigInt],
     q: &BigInt,
