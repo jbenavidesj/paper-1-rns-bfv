@@ -1,0 +1,49 @@
+name: Paper 1 independent audits
+
+on:
+  push:
+    paths:
+      - "docs/**/*.py"
+      - "scripts/**/*.py"
+      - "scripts/**/*.cpp"
+      - "docs/**/*.md"
+  pull_request:
+    paths:
+      - "docs/**/*.py"
+      - "scripts/**/*.py"
+      - "scripts/**/*.cpp"
+      - "docs/**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: paper1-audits-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  independent-audits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python parameter and arithmetic audits
+        run: |
+          python -m py_compile docs/verify_reconstruction_parameters.py docs/audit_reconstructed_api.py scripts/verify_auxiliary_crt.py scripts/verify_bfv_bound.py scripts/verify_joint_pair_polytope_bound.py
+          python docs/verify_reconstruction_parameters.py
+          python docs/audit_reconstructed_api.py
+          python scripts/verify_auxiliary_crt.py
+          python scripts/verify_bfv_bound.py
+          python scripts/verify_joint_pair_polytope_bound.py
+      - name: Exhaustive joint-error toy experiment
+        run: |
+          g++ -O3 -std=c++17 -Wall -Wextra -Wpedantic scripts/exhaustive_joint_error_toy.cpp -o /tmp/exhaustive_joint_error_toy
+          out2=$(/tmp/exhaustive_joint_error_toy 2)
+          printf '%s\n' "$out2"
+          grep -F "exhaustive_max=222 rectangular_bound=384" <<< "$out2"
+          out3=$(/tmp/exhaustive_joint_error_toy 3)
+          printf '%s\n' "$out3"
+          grep -F "exhaustive_max=362 rectangular_bound=572" <<< "$out3"
+          out4=$(/tmp/exhaustive_joint_error_toy 4)
+          printf '%s\n' "$out4"
+          grep -F "exhaustive_max=366 rectangular_bound=576" <<< "$out4"
