@@ -6,17 +6,15 @@ on:
       - "docs/**/*.py"
       - "scripts/**/*.py"
       - "scripts/**/*.cpp"
-      - "docs/**/*.md"
   pull_request:
     paths:
       - "docs/**/*.py"
       - "scripts/**/*.py"
       - "scripts/**/*.cpp"
-      - "docs/**/*.md"
   workflow_dispatch:
 
 concurrency:
-  group: paper1-audits-${{ github.event.pull_request.head.sha || github.sha }}
+  group: paper1-audits-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
