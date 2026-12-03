@@ -12,7 +12,8 @@ use rand::rngs::OsRng;
 use rand::{CryptoRng, RngCore};
 
 use crate::{
-    ciphertext_modulus, mod_q, poly_negacyclic_mul_mod, GADGET_BASE, GADGET_LEVELS, N,
+    bfv_relinearize_auxiliary, ciphertext_modulus, mod_q,
+    poly_negacyclic_mul_auxiliary_crt, GADGET_BASE, GADGET_LEVELS, N,
 };
 
 /// Maximum absolute coefficient in CBD_eta=2.
@@ -95,7 +96,11 @@ pub fn generate_evaluation_key<R: RngCore + CryptoRng>(
         return Err(format!("secret polynomial must have exactly N={N} coefficients"));
     }
 
-    let secret_square = poly_negacyclic_mul_mod(secret, secret, q)?;
+    // The auxiliary multiplier accepts canonical representatives. Normalize
+    // caller-supplied signed secret coefficients before entering the NTT/CRT path.
+    let secret_canonical: Vec<BigInt> = secret.iter().map(|x| mod_q(x.clone(), q)).collect();
+    let secret_square = poly_negacyclic_mul_auxiliary_crt(&secret_canonical, &secret_canonical)?
+        .into_iter().map(|x| mod_q(x, q)).collect::<Vec<_>>();
     let mut eval_key = Vec::with_capacity(GADGET_LEVELS);
     let mut gadget_power = BigInt::from(1u8);
     let base = BigInt::from(GADGET_BASE);
@@ -103,7 +108,8 @@ pub fn generate_evaluation_key<R: RngCore + CryptoRng>(
     for _level in 0..GADGET_LEVELS {
         let a = sample_uniform_poly(N, q, rng)?;
         let error = sample_cbd_eta2(N, rng)?;
-        let a_times_secret = poly_negacyclic_mul_mod(&a, secret, q)?;
+        let a_times_secret = poly_negacyclic_mul_auxiliary_crt(&a, &secret_canonical)?
+            .into_iter().map(|x| mod_q(x, q)).collect::<Vec<_>>();
 
         let gadget_s2: Vec<BigInt> = secret_square
             .iter()
@@ -149,8 +155,11 @@ pub fn recover_evaluation_key_error(
     if b.len() != N || a.len() != N || secret.len() != N {
         return Err(format!("all polynomials must have exactly N={N} coefficients"));
     }
-    let as_product = poly_negacyclic_mul_mod(a, secret, q)?;
-    let secret_square = poly_negacyclic_mul_mod(secret, secret, q)?;
+    let secret_canonical: Vec<BigInt> = secret.iter().map(|x| mod_q(x.clone(), q)).collect();
+    let as_product = poly_negacyclic_mul_auxiliary_crt(a, &secret_canonical)?
+        .into_iter().map(|x| mod_q(x, q)).collect::<Vec<_>>();
+    let secret_square = poly_negacyclic_mul_auxiliary_crt(&secret_canonical, &secret_canonical)?
+        .into_iter().map(|x| mod_q(x, q)).collect::<Vec<_>>();
     let gadget_power = BigInt::from(GADGET_BASE).pow(level as u32);
     let mut error = Vec::with_capacity(N);
     for i in 0..N {
@@ -184,6 +193,65 @@ mod tests {
         let q = ciphertext_modulus();
         let samples = sample_uniform_poly(4096, &q, &mut rng).unwrap();
         assert!(samples.iter().all(|x| !x.is_negative() && x < &q));
+    }
+
+
+    #[test]
+    fn generated_keys_relinearize_a_full_n8192_ciphertext() {
+        let mut rng = StdRng::seed_from_u64(0xA11C_E2026);
+        let q = ciphertext_modulus();
+        let mut secret = vec![BigInt::zero(); N];
+        secret[0] = BigInt::from(1);
+        secret[3] = BigInt::from(-1);
+
+        let eval_key = generate_evaluation_key(&secret, &q, &mut rng).unwrap();
+        let c0 = vec![BigInt::zero(); N];
+        let c1 = vec![BigInt::zero(); N];
+        let c2: Vec<BigInt> = (0..N)
+            .map(|i| BigInt::from((i as u64 * 7919 + 1237) % 1_000_003))
+            .collect();
+
+        let (r0, r1) =
+            bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
+
+        // Independently form the expected unrelinearized phase c2*s^2.
+        // The difference is the accumulated key-switching error.
+        let secret_canonical: Vec<BigInt> =
+            secret.iter().map(|x| mod_q(x.clone(), &q)).collect();
+        let secret_square =
+            poly_negacyclic_mul_auxiliary_crt(&secret_canonical, &secret_canonical)
+                .unwrap()
+                .into_iter()
+                .map(|x| mod_q(x, &q))
+                .collect::<Vec<_>>();
+        let expected_phase =
+            poly_negacyclic_mul_auxiliary_crt(&c2, &secret_square)
+                .unwrap()
+                .into_iter()
+                .map(|x| mod_q(x, &q))
+                .collect::<Vec<_>>();
+        let r1s = poly_negacyclic_mul_auxiliary_crt(
+            &r1,
+            &secret_canonical,
+        )
+        .unwrap();
+        let phase = (0..N)
+            .map(|i| mod_q(&r0[i] + &r1s[i], &q))
+            .collect::<Vec<_>>();
+
+        let bound = BigInt::from(CBD_ETA2_BOUND)
+            * BigInt::from(GADGET_LEVELS)
+            * BigInt::from(N)
+            * BigInt::from(GADGET_BASE - 1);
+        for i in 0..N {
+            let difference = mod_q(&phase[i] - &expected_phase[i], &q);
+            let centered = if difference > &q / 2 {
+                difference - &q
+            } else {
+                difference
+            };
+            assert!(centered.abs() <= bound);
+        }
     }
 
     #[test]
