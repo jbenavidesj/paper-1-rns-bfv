@@ -23,12 +23,14 @@ The project investigates an exact integer-lift reference path for selected opera
 
 ## Validation status
 
-GitHub Actions [run 64](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44436174308) completed successfully for commit `05efc0f71b4d6c87cc4136a4dd893e1da0935603`:
+The historical baseline validation in GitHub Actions [run 64](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/44436174308) completed successfully for commit `05efc0f71b4d6c87cc4136a4dd893e1da0935603`:
 - `cargo fmt --all`: passed.
 - `cargo test --release --lib`: 11 passed, 0 failed.
 - `cargo clippy --all-targets --all-features`: command passed with lint warnings; not warning-free.
 - IEEEtran LaTeX compilation: passed; the PDF and `.log` were uploaded as the `paper1-ieeetran-build` workflow artifact.
 - Criterion benchmark commands for the N=8192 arithmetic kernels and scalar AsymRed: completed and printed fresh estimates. Prior Criterion baseline sample files were unavailable, so these are exploratory rather than comparative.
+
+The current PR branch also passed GitHub Actions [run 324](https://github.com/jbenavidesj/paper-1-rns-bfv/actions/runs/47199955189) at commit `138718c815b7b1606b227b22ef123d5e52e2206a`. This run includes the current Rust formatting, tests, lint, independent Python audits, IEEEtran compilation, and N=8192/AsymRed benchmark steps. It is a CI pass, not a cryptographic security assessment.
 
 The independent Python audits also passed in run 64, including parameter/root checks, deterministic arithmetic checks, 800,000 AsymRed reference comparisons, and N=8192 centered-CRT reconstruction checks.
 
@@ -39,7 +41,8 @@ Run 64 printed fresh Criterion estimates (AsymRed 4.8426–4.8613 ns; auxiliary-
 ## Important limitations
 
 - The original source archive was not recovered; this package is not byte-identical to it.
-- Sampling is caller supplied. The crate does not implement a production RNG, CBD sampler, or production key generation.
+- The `eval_key` module now provides rejection-sampled uniform coefficients, a CBD\u005feta2 error sampler, and a 14-level evaluation-key generator for the configured ciphertext modulus. Its convenience entry point uses `OsRng`; the lower-level API accepts a caller-provided RNG implementing `RngCore + CryptoRng`. The secret polynomial is supplied by the caller; secret-key generation is not implemented.
+- The generic public-key and encryption routines continue to accept caller-supplied samples. The new evaluation-key routines do not turn the reconstructed harness into a production BFV implementation.
 - The tests include a toy caller-sample BFV encrypt/decrypt roundtrip and an N=8192 arithmetic/relinearization phase identity; they are not an end-to-end production BFV evaluation.
 - No constant-time, side-channel resistance, security level, or production-readiness claim is made.
 - The artifact does not, by itself, establish novelty over existing BFV/RNS multiplication and relinearization methods. Comparison with BEHZ, HPS, and relevant implementation literature remains necessary.
