@@ -1,0 +1,14 @@
+name: Paper 1 manual benchmarks
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run N=8192 and AsymRed benchmarks
+        run: cargo bench --bench bfv_n8192 --bench asymred -- --sample-size 10 --measurement-time 3 --warm-up-time 1
