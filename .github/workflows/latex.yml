@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: paper1-latex-${{ github.event.pull_request.head.sha || github.sha }}
+  group: paper1-latex-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,10 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install minimal IEEEtran LaTeX toolchain
+      - name: Install IEEEtran LaTeX dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-publishers texlive-science
+          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-publishers
       - name: Compile IEEEtran manuscript
         run: |
           mkdir -p build/latex
