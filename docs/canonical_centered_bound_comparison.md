@@ -65,8 +65,8 @@ The centered comparator reduces this conservative total error budget by approxim
 
 Run:
 
-\`\`\`sh
+```sh
 python3 scripts/compare_canonical_centered_bounds.py
-\`\`\`
+```
 
 The script uses exact integer arithmetic, asserts the parameter identities, verifies the integer quotient bounds and each error term, and checks the sufficient decoding inequality for both conventions.
