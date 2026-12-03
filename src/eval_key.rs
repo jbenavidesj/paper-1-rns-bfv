@@ -196,6 +196,38 @@ mod tests {
         }
     }
 
+    struct ByteSequenceRng {
+        bytes: Vec<u8>,
+        position: usize,
+    }
+
+    impl RngCore for ByteSequenceRng {
+        fn next_u32(&mut self) -> u32 { 0 }
+        fn next_u64(&mut self) -> u64 { 0 }
+        fn fill_bytes(&mut self, dest: &mut [u8]) {
+            for byte in dest {
+                *byte = self.bytes[self.position];
+                self.position += 1;
+            }
+        }
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand::Error> {
+            self.fill_bytes(dest);
+            Ok(())
+        }
+    }
+
+    impl CryptoRng for ByteSequenceRng {}
+
+    #[test]
+    fn uniform_sampler_rejects_out_of_range_candidate_before_accepting() {
+        // For q=3, two random bits are used: 0b11 must be rejected,
+        // while the following 0b10 is accepted.
+        let mut rng = ByteSequenceRng { bytes: vec![3, 2], position: 0 };
+        let sample = sample_uniform_coefficient(&BigInt::from(3), &mut rng).unwrap();
+        assert_eq!(sample, BigInt::from(2));
+        assert_eq!(rng.position, 2);
+    }
+
     #[test]
     fn uniform_sampler_returns_only_canonical_coefficients() {
         let mut rng = StdRng::seed_from_u64(0x51A7_2026);
@@ -260,6 +292,25 @@ mod tests {
                 difference
             };
             assert!(centered.abs() <= bound);
+        }
+    }
+
+    #[test]
+    fn dense_ternary_secret_generates_keys_with_bounded_recovered_errors() {
+        let mut rng = StdRng::seed_from_u64(0xD3E5_E2026);
+        let q = ciphertext_modulus();
+        let secret: Vec<BigInt> = (0..N)
+            .map(|i| BigInt::from(if i % 2 == 0 { 1 } else { -1 }))
+            .collect();
+
+        let eval_key = generate_evaluation_key(&secret, &q, &mut rng).unwrap();
+        assert_eq!(eval_key.len(), GADGET_LEVELS);
+        for (level, (b, a)) in eval_key.iter().enumerate() {
+            let error = recover_evaluation_key_error(b, a, &secret, level, &q).unwrap();
+            assert!(error.iter().all(|x| {
+                x >= &BigInt::from(-CBD_ETA2_BOUND)
+                    && x <= &BigInt::from(CBD_ETA2_BOUND)
+            }));
         }
     }
 
