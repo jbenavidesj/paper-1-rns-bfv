@@ -149,11 +149,20 @@ pub fn recover_evaluation_key_error(
     level: usize,
     q: &BigInt,
 ) -> Result<Vec<BigInt>, String> {
+    if q != &ciphertext_modulus() {
+        return Err("error recovery requires the configured ciphertext modulus".into());
+    }
     if level >= GADGET_LEVELS {
         return Err("evaluation-key level is out of range".into());
     }
     if b.len() != N || a.len() != N || secret.len() != N {
         return Err(format!("all polynomials must have exactly N={N} coefficients"));
+    }
+    if b.iter().any(|x| x.is_negative() || x >= q) {
+        return Err("evaluation-key b coefficients must be canonical in [0,Q)".into());
+    }
+    if a.iter().any(|x| x.is_negative() || x >= q) {
+        return Err("evaluation-key a coefficients must be canonical in [0,Q)".into());
     }
     let secret_canonical: Vec<BigInt> = secret.iter().map(|x| mod_q(x.clone(), q)).collect();
     let as_product = poly_negacyclic_mul_auxiliary_crt(a, &secret_canonical)?
@@ -252,6 +261,23 @@ mod tests {
             };
             assert!(centered.abs() <= bound);
         }
+    }
+
+    #[test]
+    fn error_recovery_rejects_wrong_modulus_and_noncanonical_key_coefficients() {
+        let q = ciphertext_modulus();
+        let secret = vec![BigInt::zero(); N];
+        let valid = vec![BigInt::zero(); N];
+        let wrong_q = &q + BigInt::from(2u8);
+        assert!(recover_evaluation_key_error(&valid, &valid, &secret, 0, &wrong_q).is_err());
+
+        let mut bad_a = valid.clone();
+        bad_a[0] = q.clone();
+        assert!(recover_evaluation_key_error(&valid, &bad_a, &secret, 0, &q).is_err());
+
+        let mut bad_b = valid.clone();
+        bad_b[0] = BigInt::from(-1);
+        assert!(recover_evaluation_key_error(&bad_b, &valid, &secret, 0, &q).is_err());
     }
 
     #[test]
