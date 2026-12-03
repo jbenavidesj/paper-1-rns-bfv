@@ -111,7 +111,7 @@ Q=421249165630599354127590185589164472945208468246547404789529362433,
 [
 M=32768, E=32770, B=2^{16}, L=14,
 ]
-the quotient bounds are (K_{m can}=8194) and (K_{m cen}=4097).
+the quotient bounds are (K_{m can}=8193) and (K_{m cen}=4096).
 
 Only the two quotient-dependent multiplication terms change:
 [
@@ -121,16 +121,16 @@ The plaintext-wrap, message/error cross terms, product-error term, rounding-resi
 
 | Quantity | Canonical | Centered |
 |---|---:|---:|
-| (K) | 8194 | 4097 |
-| (E_{m mult}) | 299510381928409661 | 149764328384490045 |
+| (K) | 8193 | 4096 |
+| (E_{m mult}) | 299473831756687933 | 149727778212768317 |
 | (E_{m ks}) | 15032156160 | 15032156160 |
-| (E_{m total}) | 299510396960565821 | 149764343416646205 |
-| (tE_{m total}+rM) | 19629012885604685408829 | 9815105774496825535037 |
+| (E_{m total}) | 299473846788844093 | 149727793244924477 |
+| (tE_{m total}+rM) | 19626617497000558520893 | 9812710385892698647101 |
 
 Both satisfy (tE_{m total}+rM<Q/2). The centered comparator reduces this conservative aggregate by
 [
-rac{149746053543919616}{299510396960565821}
-approx49.99694670487032%.
+rac{149746053543919616}{299473846788844093}
+approx50.00304873016307%.
 ]
 
 ## 6. Relinearization and implementation boundary
