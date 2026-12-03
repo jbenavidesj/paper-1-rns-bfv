@@ -6,9 +6,9 @@ This note records an independent integer-arithmetic reconstruction of the coeffi
 
 Run:
 
-\`\`\`bash
+```bash
 python3 scripts/verify_bfv_bound.py
-\`\`\`
+```
 
 The script checks the parameter identities, the integer quotient bound, each multiplication term, the aggregate, and the sufficient decoding inequality. Quotient bounds use the floor because the quotient coefficients are integers; ceilings are retained for the other conservative upper bounds.
 
