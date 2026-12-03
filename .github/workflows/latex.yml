@@ -1,0 +1,41 @@
+name: Paper 1 IEEEtran manuscript build
+
+on:
+  push:
+    paths:
+      - "paper/**"
+      - "references/**"
+      - "figures/**"
+  pull_request:
+    paths:
+      - "paper/**"
+      - "references/**"
+      - "figures/**"
+  workflow_dispatch:
+
+concurrency:
+  group: paper1-latex-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  latex-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install minimal IEEEtran LaTeX toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-publishers texlive-science
+      - name: Compile IEEEtran manuscript
+        run: |
+          mkdir -p build/latex
+          latexmk -pdf -outdir=build/latex -interaction=nonstopmode -halt-on-error -file-line-error paper/Paper1_IEEEtran_revised.tex
+      - name: Upload compiled IEEEtran PDF and LaTeX logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper1-ieeetran-build
+          path: |
+            build/latex/Paper1_IEEEtran_revised.pdf
+            build/latex/Paper1_IEEEtran_revised.log
+          if-no-files-found: error
+          retention-days: 7
