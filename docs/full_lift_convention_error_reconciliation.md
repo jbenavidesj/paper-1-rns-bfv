@@ -151,12 +151,12 @@ E_{\rm ks}\le2LN(B-1)
 \]
 is unchanged if the scaled tensor component \(v_2\) is reduced to its canonical residue modulo \(Q\) before base-\(B\) digit decomposition, because the bound assumes only canonical digits \(d_j\in[0,B)\) and the stated evaluation-key residual support. The implementation's auxiliary relinearization API expects canonical residues; a centered-lift multiplication path would therefore need to reduce its scaled components modulo \(Q\) before calling it.
 
-This note does not implement a centered-lift multiplication path. The centered budget is an independently derived mathematical comparator, not a benchmark or execution result for the current Rust code.
+The Rust source includes `poly_negacyclic_mul_auxiliary_crt_signed` and `bfv_tensor_scale_round_auxiliary_signed`, which perform exact auxiliary-CRT multiplication and tensor-and-scale arithmetic on signed integer lifts. They are diagnostic/reference entry points, not a complete alternative BFV encryption/evaluation workflow. Accordingly, the centered budget here is an independently derived mathematical comparator for the primary canonical-input path, not a benchmark or end-to-end experimental result.
 
 ## 7. Interpretation and limitations
 
 The arithmetic comparison establishes that the quotient-dependent part of this conservative one-multiplication bound is smaller under centered lifts. It does not establish a new BFV scheme, a new multiplication algorithm, or a novel noise bound relative to established centered-lift BFV literature.
 
-The current Rust multiplication path validates and uses canonical coefficient representatives. Accordingly, the canonical bound is the applicable implementation analysis. The centered bound is a mathematical comparator only; it cannot be attributed to the current implementation without a separate centered-lift code path, implementation tests, and exact CRT reconstruction checks.
+The primary Rust BFV multiplication path validates and uses canonical coefficient representatives, so the canonical bound is the applicable analysis for that path. Separate signed-lift auxiliary-CRT and tensor-and-scale diagnostic/reference functions are present, but they do not constitute a complete centered-representative BFV workflow. The centered bound therefore remains a mathematical comparator for the primary path; it should not be presented as an end-to-end implementation result.
 
 Both budgets remain conditional on the stated coefficient supports, ternary secret/randomness, and evaluation-key residual model. They do not establish sampler distributions, production key generation, constant-time behavior, cryptographic security, or correctness for arbitrary multiplicative depth.
