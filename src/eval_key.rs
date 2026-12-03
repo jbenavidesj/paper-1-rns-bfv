@@ -21,6 +21,12 @@ use crate::{
 pub const CBD_ETA: usize = 2;
 pub const CBD_ETA2_BOUND: i64 = 2;
 
+/// Fill bytes without panicking if the caller's entropy source reports an error.
+fn fill_random_bytes<R: RngCore>(rng: &mut R, bytes: &mut [u8]) -> Result<(), String> {
+    rng.try_fill_bytes(bytes)
+        .map_err(|error| format!("cryptographic RNG failed: {error}"))
+}
+
 /// Sample one coefficient uniformly from [0,q), using rejection sampling.
 /// The caller must provide a cryptographically secure RNG.
 pub fn sample_uniform_coefficient<R: RngCore + CryptoRng>(
@@ -36,7 +42,7 @@ pub fn sample_uniform_coefficient<R: RngCore + CryptoRng>(
     let mask = 0xffu8 >> excess_bits;
     loop {
         let mut bytes = vec![0u8; byte_len];
-        rng.fill_bytes(&mut bytes);
+        fill_random_bytes(rng, &mut bytes)?;
         if let Some(last) = bytes.last_mut() {
             *last &= mask;
         }
@@ -74,7 +80,9 @@ pub fn sample_cbd_eta2<R: RngCore + CryptoRng>(
     while out.len() < n {
         // Each coefficient consumes four independent bits; one u32 yields
         // up to eight coefficients without discarding the remaining bits.
-        let word = rng.next_u32();
+        let mut word_bytes = [0u8; 4];
+        fill_random_bytes(rng, &mut word_bytes)?;
+        let word = u32::from_le_bytes(word_bytes);
         for shift in (0..32).step_by(4) {
             let nibble = ((word >> shift) & 0x0f) as u8;
             let positive = (nibble & 1) + ((nibble >> 1) & 1);
