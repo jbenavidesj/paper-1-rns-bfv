@@ -2,7 +2,7 @@
 
 ## Scope
 
-This note compares the integer quotient bounds for canonical and centered representatives under the same BFV phase, message/error supports, multiplication expansion, rounding-residual bound, and relinearization model. The primary Rust BFV tensor-and-scale path validates and uses canonical input lifts. The source also exposes `bfv_tensor_scale_round_auxiliary_signed` and the lower-level signed auxiliary-CRT multiplier as diagnostic/reference routines for signed integer lifts. These routines do not replace the canonical BFV API or establish a complete centered-representative encryption/evaluation workflow; the centered bound remains a mathematical comparator for the primary path.
+This note compares the integer quotient bounds for canonical and centered representatives under the same BFV phase, message/error supports, multiplication expansion, rounding-residual bound, and relinearization model. The primary Rust BFV tensor-and-scale path validates and uses canonical input lifts. The source also exposes `bfv_tensor_scale_round_auxiliary_signed` and the lower-level signed auxiliary-CRT multiplier as diagnostic/reference routines for signed integer lifts. These routines do not replace the canonical BFV API or establish a complete centered-representative encryption/evaluation workflow. The centered bound is a separate mathematical comparator and is not a bound for the primary canonical-input path.
 
 ## Quotient bounds
 
