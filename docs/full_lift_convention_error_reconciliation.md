@@ -151,7 +151,7 @@ E_{\rm ks}\le2LN(B-1)
 \]
 is unchanged if the scaled tensor component \(v_2\) is reduced to its canonical residue modulo \(Q\) before base-\(B\) digit decomposition, because the bound assumes only canonical digits \(d_j\in[0,B)\) and the stated evaluation-key residual support. The implementation's auxiliary relinearization API expects canonical residues; a centered-lift multiplication path would therefore need to reduce its scaled components modulo \(Q\) before calling it.
 
-The Rust source includes `poly_negacyclic_mul_auxiliary_crt_signed` and `bfv_tensor_scale_round_auxiliary_signed`, which perform exact auxiliary-CRT multiplication and tensor-and-scale arithmetic on signed integer lifts. They are diagnostic/reference entry points, not a complete alternative BFV encryption/evaluation workflow. Accordingly, the centered budget here is an independently derived mathematical comparator for the primary canonical-input path, not a benchmark or end-to-end experimental result.
+The Rust source includes `poly_negacyclic_mul_auxiliary_crt_signed` and `bfv_tensor_scale_round_auxiliary_signed`, which perform exact auxiliary-CRT multiplication and tensor-and-scale arithmetic on signed integer lifts. They are diagnostic/reference entry points, not a complete alternative BFV encryption/evaluation workflow. Accordingly, the centered budget here is an independently derived mathematical comparator, not a bound for the primary canonical-input path and not a benchmark or end-to-end experimental result.
 
 ## 7. Interpretation and limitations
 
