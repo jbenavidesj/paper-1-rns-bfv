@@ -2,6 +2,7 @@ name: Paper 1 independent audits
 
 on:
   push:
+    branches: [main]
     paths:
       - "docs/**/*.py"
       - "scripts/**/*.py"
@@ -20,6 +21,7 @@ concurrency:
 jobs:
   independent-audits:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
