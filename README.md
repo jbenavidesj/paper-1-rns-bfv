@@ -15,6 +15,7 @@ The project investigates an exact integer-lift reference path for selected opera
 - A nine-prime auxiliary NTT/CRT reconstruction path.
 - Exact integer-lift multiplication and scale-and-round reference routines.
 - An experimental auxiliary-CRT relinearization path.
+- An experimental 14-level evaluation-key generator using rejection-sampled uniform masks and CBD-eta2 errors for a caller-supplied ternary secret; this is not complete BFV key generation.
 - Scalar AsymRed routines and independent audit scripts.
 
 ## Repository provenance
