@@ -1,6 +1,4 @@
-# Paper 1 — RNS-BFV Experimental Implementation
-
-**Working title:** *An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication and Reproducible Correctness Audits*
+# Paper 1 — An Experimental RNS-BFV Implementation with Exact Integer-Lift Multiplication and Reproducible Correctness Audits
 
 This repository contains a reconstructed experimental Rust validation harness and independent Python audit scripts supporting the technical investigation described in Paper 1.
 
