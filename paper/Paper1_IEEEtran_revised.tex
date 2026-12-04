@@ -367,7 +367,8 @@ with the continuous value $1$ at multiples of $2\pi$. For independent original e
 
 
 Under the modeled construction, the evaluation-key transcript consists of fourteen equations \[
-b_j+a_js=B^js^2+e_j\pmod Q,
+b_j+a_js=B^js^2+e_j\pmod Q
+\]
 Under the modeled BFV public-key construction, the broader public transcript would also include the conventional public-key equation \(b_{pk}+a_{pk}s=e_{pk}\pmod Q\). This paper's experimental evaluation-key generator does not implement a complete public-key or secret-key generation pipeline; the public-key equation is included here to define the scope of the modeled joint transcript. It is therefore not justified to count the fourteen evaluation-key equations as fourteen ordinary independent RLWE samples or to estimate the public and evaluation keys separately and combine nominal security levels.
 
 An exact adjacent-level transformation illustrates both the structure and the limitation. Setting \(y_j=b_j+a_js\), one obtains \[
