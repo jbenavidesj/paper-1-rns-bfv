@@ -100,9 +100,9 @@ For security context, the current community guidance is the 2024 \emph{Security 
 \hypertarget{mathematical-and-cryptographic-setting}{%
 \section{Mathematical and cryptographic setting}\label{mathematical-and-cryptographic-setting}}
 
-The plaintext modulus is $t=65537$, with ternary secret coefficients and bounded error coefficients of support $[-2,2]$. The relinearization gadget uses base $B=2^{16}$ and $L=14$ levels. An experimental Rust evaluation-key generator samples uniform polynomial coefficients modulo $Q$ and centered-binomial $\eta=2$ errors; the caller supplies the ternary secret. The support bounds remain assumptions for the broader correctness analysis, and these are correctness-test parameters, not a parameter set endorsed by \cite{ref4} or a claimed security target.
+Following the FV/BFV setting \cite{ref1}, let \(R_Q=\mathbb{Z}_Q[X]/(X^N+1)\), with \(N=8192\) for the implementation target. The configured ciphertext modulus \(Q\) is the product of four NTT-compatible primes. The Rust reference arithmetic stores canonical coefficients as BigInt values modulo \(Q\); the four component primes and roots are used for independent NTT differential checks, not as a native four-lane ciphertext data structure. The plaintext modulus is \(t=65537\), with ternary secret coefficients and bounded error coefficients of support \([-2,2]\). The relinearization gadget uses base \(B=2^{16}\) and \(L=14\) levels. An experimental Rust evaluation-key generator samples uniform polynomial coefficients modulo \(Q\) and centered-binomial \(\eta=2\) errors; the caller supplies the ternary secret. The support bounds remain assumptions for the broader correctness analysis. These are correctness-test parameters, not a parameter set endorsed by \cite{ref4} or a claimed security target.
 
-The evaluation-key generator samples each mask coefficient uniformly modulo $Q$ by rejection sampling and each error coefficient from the centered-binomial $\eta=2$ law. These are the distributions used by the modeled transcript analysis. The implementation is experimental: the quality of caller-provided randomness remains an external assumption, and the code does not claim a production-grade key-generation system.
+The public-key relation is \(b_{\rm pk}+a_{\rm pk}s=e_{\rm pk}\pmod Q\), with sign convention as implemented. The evaluation-key relations are \(b_j+a_js=B^js^2+e_j\pmod Q\). The evaluation-key generator samples each mask coefficient uniformly modulo \(Q\) by rejection sampling and each error coefficient from the centered-binomial \(\eta=2\) law. These are the distributions used by the modeled transcript analysis. The implementation is experimental: the quality of caller-provided randomness remains an external assumption, and the code does not claim a production-grade key-generation system.
 
 \textbf{Concrete parameter instance.} The four coefficient moduli and primitive negacyclic roots are:
 
@@ -122,7 +122,7 @@ Lane & Modulus q\_i & Negacyclic root psi\_i (order 2N) \\
 
 Their product is the 218-bit ciphertext modulus \[
 \begin{aligned}Q={}&\mathtt{4212491656305993541275} \\ &\mathtt{9018558916447294520846} \\ &\mathtt{8246547404789529362433}\end{aligned},
-The stated support assumptions are $s,u\in\{-1,0,1\}^N$ and error coefficients in $[-2,2]$. The repository's Python scripts audit parameter identities and deterministic arithmetic examples; they do not implement a random secret sampler. The Rust evaluation-key module samples evaluation-key masks and errors, but the secret remains caller-supplied. These are correctness-test parameters, not a security parameter selection.
+\] with \(\Delta=\lfloor Q/65537\rfloor\) and plaintext modulus \(t=65537\). The parameter audit checks primality, pairwise coprimality, \(q_i\equiv1\pmod{2N}\), and exact order \(2N=16384\) of each \(\psi_i\). The gadget base and level count are \(B=2^{16}\) and \(L=14\). The stated support assumptions are \(s,u\in\{-1,0,1\}^N\) and error coefficients in \([-2,2]\). The Python scripts audit parameter identities and deterministic arithmetic examples; they do not implement a random secret sampler. The Rust evaluation-key module samples evaluation-key masks and errors, but the secret remains caller-supplied. These are correctness-test parameters, not a security parameter selection.
 
 \hypertarget{implementation-architecture}{%
 \section{Implementation architecture}\label{implementation-architecture}}
@@ -312,14 +312,7 @@ negacyclic convolution inequality therefore gives
 \le\sum_{j=0}^{L-1}\|d_j\|_1\|\epsilon_j\|_\infty
 \le2LN(B-1)=15032156160.
 \]
-This is conditional on the evaluation-key equations and their error supports. The relinearization routine accepts evaluation-key pairs and checks their structural dimensions and canonical coefficient ranges, but it does not independently prove that arbitrary supplied pairs satisfy the gadget relation. The test suite includes a deterministic
-supports. The Rust routine accepts caller-supplied evaluation-key pairs and
-does not verify those equations. The test suite includes a deterministic
-$N=8192$ test with $s=1+X^3$ and one nonzero sparse error coefficient of
-magnitude two at each gadget level. It checks the phase against the explicitly
-accumulated error contribution and the stated conservative bound. The key is
-constructed for this phase-identity test; that test does not validate an end-to-end noisy ciphertext workload. Separate evaluation-key generator tests exercise the implemented mask/error sampling and generated-key relation, but do not establish production entropy quality or scheme-level security.
-a sampler distribution, or a realistic end-to-end noisy ciphertext workload.
+This is conditional on the evaluation-key equations and their error supports. The relinearization routine accepts evaluation-key pairs and checks their structural dimensions and canonical coefficient ranges, but it does not independently prove that arbitrary supplied pairs satisfy the gadget relation. The test suite includes a deterministic \(N=8192\) test with \(s=1+X^3\) and one nonzero sparse error coefficient of magnitude two at each gadget level. It checks the phase against the explicitly accumulated error contribution and the stated conservative bound. This key is constructed for the phase-identity test; separate evaluation-key generator tests exercise the implemented mask/error sampling and generated-key relation. Neither set of tests establishes production entropy quality, a realistic end-to-end noisy ciphertext workload, or scheme-level security.
 
 Combining the bounds,
 \[
