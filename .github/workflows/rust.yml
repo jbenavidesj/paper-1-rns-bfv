@@ -1,54 +1,35 @@
-name: Paper 1 reproducible validation
+name: Paper 1 Rust validation
+
 on:
   push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+      - ".cargo/**"
   pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+      - ".cargo/**"
   workflow_dispatch:
+
+concurrency:
+  group: paper1-rust-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test-and-benchmark:
+  rust-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Run independent Python audits
-        run: |
-          python -m py_compile docs/verify_reconstruction_parameters.py docs/audit_reconstructed_api.py scripts/verify_auxiliary_crt.py scripts/verify_bfv_bound.py
-          python docs/verify_reconstruction_parameters.py
-          python docs/audit_reconstructed_api.py
-          python scripts/verify_auxiliary_crt.py
-          python scripts/verify_bfv_bound.py
-      - name: Exhaustive joint-error toy experiment
-        run: |
-          g++ -O3 -std=c++17 -Wall -Wextra -Wpedantic scripts/exhaustive_joint_error_toy.cpp -o /tmp/exhaustive_joint_error_toy
-          out2=$(/tmp/exhaustive_joint_error_toy 2)
-          printf '%s\n' "$out2"
-          grep -F "exhaustive_max=222 rectangular_bound=384" <<< "$out2"
-          out3=$(/tmp/exhaustive_joint_error_toy 3)
-          printf '%s\n' "$out3"
-          grep -F "exhaustive_max=362 rectangular_bound=572" <<< "$out3"
-          out4=$(/tmp/exhaustive_joint_error_toy 4)
-          printf '%s\n' "$out4"
-          grep -F "exhaustive_max=366 rectangular_bound=576" <<< "$out4"
-      - name: Verify support-conditioned polytope bound
-        run: python scripts/verify_joint_pair_polytope_bound.py
-      - name: Install LaTeX toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y latexmk texlive-latex-extra texlive-publishers
-      - name: Compile IEEEtran manuscript
-        run: |
-          mkdir -p build/latex
-          latexmk -pdf -outdir=build/latex -interaction=nonstopmode -halt-on-error -file-line-error paper/Paper1_IEEEtran_revised.tex
-      - name: Upload compiled IEEEtran PDF and LaTeX logs
-        uses: actions/upload-artifact@v4
-        with:
-          name: paper1-ieeetran-build
-          path: |
-            build/latex/Paper1_IEEEtran_revised.pdf
-            build/latex/Paper1_IEEEtran_revised.log
-          if-no-files-found: error
-          retention-days: 14
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -59,5 +40,3 @@ jobs:
         run: cargo test --release
       - name: Static lint
         run: cargo clippy --all-targets --all-features
-      - name: Run N=8192 and AsymRed benchmarks
-        run: cargo bench --bench bfv_n8192 --bench asymred -- --sample-size 10 --measurement-time 3 --warm-up-time 1

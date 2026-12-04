@@ -22,7 +22,7 @@ Q=421249165630599354127590185589164472945208468246547404789529362433.
 Q=t\Delta+r,\qquad \Delta=\lfloor Q/t\rfloor.
 \]
 
-The coefficient bounds are \(M=32768\) and \(E=4N+2=32770\). The gadget parameters are \(B=2^{16}\) and \(L=14\). The phase-error bound \(E\) is conditional on ternary secret/randomness and error-polynomial coefficients in \([-2,2]\); the Rust API neither samples nor validates these assumptions.
+The coefficient bounds are \(M=32768\) and \(E=4N+2=32770\). The gadget parameters are \(B=2^{16}\) and \(L=14\). The public-key/encryption phase-error bound \(E\) is conditional on ternary secret/randomness and error-polynomial coefficients in \([-2,2]\). The generic public-key and encryption APIs accept caller-supplied samples and do not sample or validate those public-key assumptions. Separately, the experimental evaluation-key module samples its own CBD-\(\eta=2\) error polynomials for a caller-supplied ternary secret.
 
 ## Tightened canonical quotient bound
 
@@ -129,6 +129,6 @@ The relinearization estimate assumes
 \left\|\sum_{j=0}^{L-1}d_j\epsilon_j\right\|_\infty
 \le2LN(B-1)=15032156160.
 \]
-The Rust routine does not validate the evaluation-key relation. Its deterministic tests are constructed arithmetic tests, not production key generation or a sampler audit.
+The relinearization routine checks dimensions, canonical coefficient ranges, and gadget-decomposition exhaustion, but it does not independently verify the evaluation-key relation. The separate audit helper reconstructs the centered residual for a supplied secret, and tests check that generated-key residuals lie in the CBD-\(\eta=2\) support. Full relinearization tests also exercise generated evaluation keys with deterministic test RNGs; these are implementation tests, not production key generation, an entropy-quality assessment, or a sampler side-channel audit.
 
-The bound is conditional on the stated coefficient supports, ternary secret/randomness, canonical-lift convention, and relinearization-residual model. It does not establish sampler distributions, production key generation, constant-time behavior, cryptographic security, or arbitrary multiplicative depth. The claim is limited to the analyzed multiplication and relinearization step.
+The bound is conditional on the stated coefficient supports, ternary secret/randomness, canonical-lift convention, and relinearization-residual model. The evaluation-key sampler's deterministic tests establish its finite CBD mapping and exercise sampled outputs, but do not establish production entropy quality, statistical independence under an arbitrary caller-supplied RNG, side-channel behavior, a complete key-generation pipeline, cryptographic security, or arbitrary multiplicative depth. The generic public-key/encryption sampling assumptions remain external to this implementation. The claim is limited to the analyzed multiplication and relinearization step.
