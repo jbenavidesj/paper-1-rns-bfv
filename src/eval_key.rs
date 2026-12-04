@@ -505,7 +505,7 @@ mod tests {
 
     #[test]
     fn generated_keys_relinearize_q_minus_one_coefficients_across_all_14_levels() {
-        let mut rng = StdRng::seed_from_u64(0x14_1E_VE1);
+        let mut rng = StdRng::seed_from_u64(0x141E_7E11);
         let q = ciphertext_modulus();
         let mut secret = vec![BigInt::zero(); N];
         secret[0] = BigInt::from(1);
