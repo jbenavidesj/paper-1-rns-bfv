@@ -345,11 +345,15 @@ For the configured values,
 tE_{\rm total}+rM
 =19626617497000558520893<Q/2.
 \]
-The exact doubled decoding margin is
-\[
-Q-2(tE_{\rm total}+rM)
-=\texttt{\seqsplit{421249165630599354127590185589164472945208428993312410788412320647}}>0.
-\]
+The exact doubled decoding margin is positive:
+\\[
+Q-2(tE_{\\rm total}+rM)>0.
+\\]
+Its exact integer value is
+\\begin{center}
+\\parbox{\\columnwidth}{\\centering\\ttfamily\\small
+\\seqsplit{421249165630599354127590185589164472945208428993312410788412320647}}
+\\end{center}
 This establishes the sufficient inequality conditional on the stated support and lift assumptions. It is a parameter-specific bound for one multiplication followed by one relinearization, not a sampler audit, security estimate, or arbitrary-depth correctness theorem. The complete arithmetic recomputation is in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger bound was not reproduced and is not used here.
 
 Independent mathematical review remains necessary before submission.
