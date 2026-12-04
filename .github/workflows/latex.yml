@@ -2,6 +2,7 @@ name: Paper 1 IEEEtran manuscript build
 
 on:
   push:
+    branches: [main]
     paths:
       - "paper/**"
       - "references/**"

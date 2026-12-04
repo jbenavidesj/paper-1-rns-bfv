@@ -143,7 +143,9 @@ e=(u_0+u_1)-(u_2+u_3),
 \]
 where the four input bits are obtained from the supplied random source. The resulting support is \(\{-2,-1,0,1,2\}\), with probability masses \((1,4,6,4,1)/16\). The implementation extracts eight coefficients from each 32-bit word and includes an exhaustive test of all sixteen four-bit patterns.
 
-The lower-level interface accepts an RNG implementing \texttt{RngCore + CryptoRng}; its convenience entry point uses \texttt{OsRng}. Random-byte acquisition is fallible and errors are propagated to the caller. The cryptographic quality of a caller-provided RNG remains an external assumption: the trait bound is an interface contract, not an independent proof of entropy quality. The secret polynomial is supplied by the caller and checked to have coefficients in \(\{-1,0,1\}\); secret-key generation is outside this module. The fourteen levels provide 224 bits of nominal base-\(2^{16}\) coverage, and relinearization checks that the decomposition leaves no nonzero residual.
+The lower-level interface accepts an RNG implementing both \texttt{RngCore} and \texttt{CryptoRng}; its convenience entry point uses \texttt{OsRng}. Random-byte acquisition is fallible, and errors are propagated to the caller. The cryptographic quality of a caller-provided RNG remains an external assumption: the trait bounds define an interface contract, not an independent proof of entropy quality.
+
+The caller supplies the secret polynomial, which is checked to have coefficients in \(\{-1,0,1\}\). Secret-key generation is outside this module. The fourteen gadget levels provide 224 bits of nominal base-\(2^{16}\) coverage, and relinearization checks that the decomposition leaves no nonzero residual.
 
 These tests provide implementation-level evidence for the sampler mapping and generated-key arithmetic under the stated RNG assumption. They do not establish a concrete security level, constant-time execution, side-channel resistance, production readiness, or security of the complete BFV scheme.
 
@@ -346,7 +348,7 @@ tE_{\rm total}+rM
 The exact doubled decoding margin is
 \[
 Q-2(tE_{\rm total}+rM)
-=421249165630599354127590185589164472945208428993312410788412320647>0.
+=\texttt{\seqsplit{421249165630599354127590185589164472945208428993312410788412320647}}>0.
 \]
 This establishes the sufficient inequality conditional on the stated support and lift assumptions. It is a parameter-specific bound for one multiplication followed by one relinearization, not a sampler audit, security estimate, or arbitrary-depth correctness theorem. The complete arithmetic recomputation is in \texttt{docs/BFV\_CORRECTNESS\_AUDIT.md} and \texttt{scripts/verify\_bfv\_bound.py}. The previously reported larger bound was not reproduced and is not used here.
 
