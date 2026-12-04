@@ -368,7 +368,7 @@ with the continuous value $1$ at multiples of $2\pi$. For independent original e
 
 Under the modeled construction, the evaluation-key transcript consists of fourteen equations \[
 b_j+a_js=B^js^2+e_j\pmod Q,
-\] sharing the same secret \(s\) and related target \(s^2\). Under the same modeled construction, the full public transcript also includes the conventional public-key equation \(b_{pk}+a_{pk}s=e_{pk}\pmod Q\). It is therefore not justified to count the fourteen evaluation-key equations as fourteen ordinary independent RLWE samples or to estimate the public and evaluation keys separately and combine nominal security levels.
+Under the modeled BFV public-key construction, the broader public transcript would also include the conventional public-key equation \(b_{pk}+a_{pk}s=e_{pk}\pmod Q\). This paper's experimental evaluation-key generator does not implement a complete public-key or secret-key generation pipeline; the public-key equation is included here to define the scope of the modeled joint transcript. It is therefore not justified to count the fourteen evaluation-key equations as fourteen ordinary independent RLWE samples or to estimate the public and evaluation keys separately and combine nominal security levels.
 
 An exact adjacent-level transformation illustrates both the structure and the limitation. Setting \(y_j=b_j+a_js\), one obtains \[
 b_{j+1}-Bb_j+(a_{j+1}-Ba_j)s=e_{j+1}-Be_j\pmod Q.
@@ -396,7 +396,7 @@ Consequently, adjoining the initial error coordinate restores the information di
 
 
 
-For any transcript generated according to this model, the transformation is deterministic post-processing of the public evaluation key: it provides an alternative cryptanalytic representation, not additional information-theoretic leakage. Neither the original related-target system nor the transformed correlated-error system has been shown to yield a practical attack or a security reduction. The distributional calculations in this section are conditional on independent uniform masks and the stated centered-binomial error model; they are algebraic consequences of that model, not empirical observations about a sampler implemented in this artifact.
+For any transcript generated according to this model, the transformation is deterministic post-processing of the public evaluation key: it provides an alternative cryptanalytic representation, not additional information-theoretic leakage. Neither the original related-target system nor the transformed correlated-error system has been shown to yield a practical attack or a security reduction. The distributional calculations in this section are conditional on independently uniform masks and independent uniform input bits for the centered-binomial \(\eta=2\) sampler. The Rust implementation provides the corresponding sampling procedure and deterministic mapping tests; those tests do not establish that every caller-provided RNG produces ideal independent bits or has production-grade entropy.
 
 A comparison of candidate linear relations should not rank them by variance alone: support size and tail probabilities also matter. No numerical LLL-row distribution comparison is retained here because the underlying analysis file and exact construction were not recovered.
 
