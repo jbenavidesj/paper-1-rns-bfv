@@ -503,4 +503,77 @@ mod tests {
         }
     }
 
+    #[test]
+    fn generated_keys_relinearize_q_minus_one_coefficients_across_all_14_levels() {
+        let mut rng = StdRng::seed_from_u64(0x14_1E_VE1);
+        let q = ciphertext_modulus();
+        let mut secret = vec![BigInt::zero(); N];
+        secret[0] = BigInt::from(1);
+        secret[3] = BigInt::from(-1);
+        let eval_key = generate_evaluation_key(&secret, &q, &mut rng).unwrap();
+        assert_eq!(eval_key.len(), GADGET_LEVELS);
+
+        // Q-1 has a nonzero base-2^16 digit at every configured level.
+        // Repeating it across all coefficients forces the complete 14-level
+        // decomposition path, unlike tests whose c2 coefficients are < 2^20.
+        let q_minus_one = &q - BigInt::from(1u8);
+        let c2 = vec![q_minus_one.clone(); N];
+        let mut residual = q_minus_one;
+        let mut active_levels = 0usize;
+        let base = BigInt::from(GADGET_BASE);
+        for _ in 0..GADGET_LEVELS {
+            let digit = &residual % &base;
+            assert!(!digit.is_zero(), "expected every gadget digit to be active");
+            active_levels += 1;
+            residual = (&residual - digit) / &base;
+        }
+        assert_eq!(active_levels, GADGET_LEVELS);
+        assert!(residual.is_zero(), "14 gadget digits must cover Q-1");
+
+        let c0 = vec![BigInt::zero(); N];
+        let c1 = vec![BigInt::zero(); N];
+        let (r0, r1) =
+            bfv_relinearize_auxiliary(&c0, &c1, &c2, &eval_key, &q).unwrap();
+
+        // Independently compute c2*s^2 and the relinearized phase.
+        let secret_canonical: Vec<BigInt> =
+            secret.iter().map(|x| mod_q(x.clone(), &q)).collect();
+        let secret_square =
+            poly_negacyclic_mul_auxiliary_crt(&secret_canonical, &secret_canonical)
+                .unwrap()
+                .into_iter()
+                .map(|x| mod_q(x, &q))
+                .collect::<Vec<_>>();
+        let expected_phase =
+            poly_negacyclic_mul_auxiliary_crt(&c2, &secret_square)
+                .unwrap()
+                .into_iter()
+                .map(|x| mod_q(x, &q))
+                .collect::<Vec<_>>();
+        let r1s =
+            poly_negacyclic_mul_auxiliary_crt(&r1, &secret_canonical).unwrap();
+        let phase = (0..N)
+            .map(|i| mod_q(&r0[i] + &r1s[i], &q))
+            .collect::<Vec<_>>();
+
+        // The centered phase difference is the accumulated key-switching
+        // error, bounded by 2*L*N*(B-1) for ternary s and CBD_eta2 errors.
+        let bound = BigInt::from(CBD_ETA2_BOUND)
+            * BigInt::from(GADGET_LEVELS)
+            * BigInt::from(N)
+            * BigInt::from(GADGET_BASE - 1);
+        for i in 0..N {
+            let difference = mod_q(&phase[i] - &expected_phase[i], &q);
+            let centered = if difference > &q / 2 {
+                difference - &q
+            } else {
+                difference
+            };
+            assert!(
+                centered.abs() <= bound,
+                "centered key-switching error exceeded the bound at coefficient {i}"
+            );
+        }
+    }
+
 }
