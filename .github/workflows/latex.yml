@@ -6,11 +6,13 @@ on:
       - "paper/**"
       - "references/**"
       - "figures/**"
+      - ".github/workflows/latex.yml"
   pull_request:
     paths:
       - "paper/**"
       - "references/**"
       - "figures/**"
+      - ".github/workflows/latex.yml"
   workflow_dispatch:
 
 concurrency:
@@ -25,7 +27,7 @@ jobs:
       - name: Install IEEEtran LaTeX dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-publishers
+          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-publishers texlive-fonts-recommended
       - name: Compile IEEEtran manuscript
         run: |
           mkdir -p build/latex
